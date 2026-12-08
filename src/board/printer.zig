@@ -1,0 +1,45 @@
+const std = @import("std");
+
+const Board = @import("board.zig").Board;
+const PieceType = @import("board.zig").PieceType;
+
+pub fn print(board: *const Board) void {
+    for (0..8) |rank| {
+        for (0..8) |file| {
+            const square = rank * 8 + file;
+            var found = false;
+
+            for (board.pieces, 0..) |color, j| {
+                for (color, 0..) |piece, i| {
+                    if ((piece & (@as(u64, 1) << @intCast(square))) != 0) {
+                        const symbol = pieceSymbol(@fromBackingInt(@intCast(i)));
+
+                        const final_symbol = if (j == 0)
+                            symbol
+                        else
+                            std.ascii.toLower(symbol);
+
+                        std.debug.print("{c} ", .{final_symbol});
+
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) break;
+            }
+            if (!found) std.debug.print("X ", .{});
+        }
+        std.debug.print("\n", .{});
+    }
+}
+
+fn pieceSymbol(piece: PieceType) u8 {
+    return switch (piece) {
+        .pawn => 'P',
+        .knight => 'N',
+        .bishop => 'B',
+        .rook => 'R',
+        .queen => 'Q',
+        .king => 'K',
+    };
+}
