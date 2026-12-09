@@ -32,7 +32,31 @@ pub fn pawnAttacks(square: u6, is_white: bool) u64 {
     return attacks;
 }
 
-// pub fn kingAttacks(square: u6) u64 {}
+pub fn kingAttacks(square: u6) u64 {
+    const r = rank(square);
+    const f = file(square);
+
+    var attacks: u64 = 0;
+
+    if (f > 0) {
+        attacks |= @as(u64, 1) << (square - 1);
+
+        if (r < 7) attacks |= @as(u64, 1) << (square + 7);
+        if (r > 0) attacks |= @as(u64, 1) << (square - 9);
+    }
+    if (f < 7) {
+        attacks |= @as(u64, 1) << (square + 1);
+
+        if (r < 7) attacks |= @as(u64, 1) << (square + 9);
+        if (r > 0) attacks |= @as(u64, 1) << (square - 7);
+    }
+
+    if (r > 0) attacks |= @as(u64, 1) << (square - 8);
+    if (r < 7) attacks |= @as(u64, 1) << (square + 8);
+
+    return attacks;
+}
+
 //
 // pub fn knightAttacks(square: u6) u64 {}
 //
