@@ -10,8 +10,28 @@ pub fn rank(square: u6) usize {
     return square / 8;
 }
 
-// pub fn pawnAttacks(square: u6) u64 {}
-//
+pub fn pawnAttacks(square: u6, is_white: bool) u64 {
+    const r = rank(square);
+    const f = file(square);
+
+    var attacks: u64 = 0;
+
+    if (is_white) {
+        if (f > 0 and r < 7)
+            attacks |= @as(u64, 1) << (square + 7);
+
+        if (f < 7 and r < 7)
+            attacks |= @as(u64, 1) << (square + 9);
+    } else {
+        if (f > 0 and r > 0)
+            attacks |= @as(u64, 1) << (square - 7);
+
+        if (f < 7 and r > 0)
+            attacks |= @as(u64, 1) << (square - 9);
+    }
+    return attacks;
+}
+
 // pub fn kingAttacks(square: u6) u64 {}
 //
 // pub fn knightAttacks(square: u6) u64 {}
