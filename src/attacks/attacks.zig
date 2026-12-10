@@ -120,4 +120,6 @@ pub fn bishopAttacks(square: u6) u64 {
     return attacks;
 }
 
-// pub fn queenAttacks(square: u6) u64 {}
+pub fn queenAttacks(square: u6) u64 {
+    return rookAttacks(square) | bishopAttacks(square);
+}
