@@ -57,9 +57,32 @@ pub fn kingAttacks(square: u6) u64 {
     return attacks;
 }
 
-//
-// pub fn knightAttacks(square: u6) u64 {}
-//
+pub fn knightAttacks(square: u6) u64 {
+    const r = rank(square);
+    const f = file(square);
+
+    var attacks: u64 = 0;
+
+    if (r > 0) {
+        if (f > 1) attacks |= @as(u64, 1) << (square - 10);
+        if (f < 6) attacks |= @as(u64, 1) << (square - 6);
+    }
+    if (r > 1) {
+        if (f > 0) attacks |= @as(u64, 1) << (square - 17);
+        if (f < 7) attacks |= @as(u64, 1) << (square - 15);
+    }
+    if (r < 7) {
+        if (f > 0) attacks |= @as(u64, 1) << (square + 15);
+        if (f < 7) attacks |= @as(u64, 1) << (square + 17);
+    }
+    if (r < 6) {
+        if (f > 1) attacks |= @as(u64, 1) << (square + 6);
+        if (f < 6) attacks |= @as(u64, 1) << (square + 10);
+    }
+
+    return attacks;
+}
+
 // pub fn rookAttacks(square: u6) u64 {}
 //
 // pub fn bishopAttacks(square: u6) u64 {}
