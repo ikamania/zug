@@ -100,6 +100,24 @@ pub fn rookAttacks(square: u6) u64 {
     return attacks;
 }
 
-// pub fn bishopAttacks(square: u6) u64 {}
-//
+pub fn bishopAttacks(square: u6) u64 {
+    const r = rank(square);
+    const f = file(square);
+
+    var attacks: u64 = 0;
+
+    for (1..8) |i| {
+        if (r + i < 8) {
+            if (f + i < 8) attacks |= @as(u64, 1) << @intCast(square + 9 * i);
+            if (f >= i) attacks |= @as(u64, 1) << @intCast(square + 7 * i);
+        }
+        if (r >= i) {
+            if (f + i < 8) attacks |= @as(u64, 1) << @intCast(square - 7 * i);
+            if (f >= i) attacks |= @as(u64, 1) << @intCast(square - 9 * i);
+        }
+    }
+
+    return attacks;
+}
+
 // pub fn queenAttacks(square: u6) u64 {}
