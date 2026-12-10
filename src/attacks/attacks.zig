@@ -2,12 +2,35 @@ fn bit(square: u6) u64 {
     return @as(u64, 1) << square;
 }
 
-pub fn file(square: u6) usize {
+fn file(square: u6) usize {
     return square % 8;
 }
 
-pub fn rank(square: u6) usize {
+fn rank(square: u6) usize {
     return square / 8;
+}
+
+fn horizontalAttacks(attacks: *u64, square: u6, f: usize, r: usize) void {
+    for (1..8) |i| {
+        if (r + i < 8) attacks.* |= @as(u64, 1) << @intCast(square + 8 * i);
+        if (f + i < 8) attacks.* |= @as(u64, 1) << @intCast(square + i);
+
+        if (r >= i) attacks.* |= @as(u64, 1) << @intCast(square - 8 * i);
+        if (f >= i) attacks.* |= @as(u64, 1) << @intCast(square - i);
+    }
+}
+
+fn diagonalAttacks(attacks: *u64, square: u6, f: usize, r: usize) void {
+    for (1..8) |i| {
+        if (r + i < 8) {
+            if (f + i < 8) attacks.* |= @as(u64, 1) << @intCast(square + 9 * i);
+            if (f >= i) attacks.* |= @as(u64, 1) << @intCast(square + 7 * i);
+        }
+        if (r >= i) {
+            if (f + i < 8) attacks.* |= @as(u64, 1) << @intCast(square - 7 * i);
+            if (f >= i) attacks.* |= @as(u64, 1) << @intCast(square - 9 * i);
+        }
+    }
 }
 
 pub fn pawnAttacks(square: u6, is_white: bool) u64 {
@@ -84,42 +107,26 @@ pub fn knightAttacks(square: u6) u64 {
 }
 
 pub fn rookAttacks(square: u6) u64 {
-    const r = rank(square);
-    const f = file(square);
-
     var attacks: u64 = 0;
 
-    for (1..8) |i| {
-        if (r + i < 8) attacks |= @as(u64, 1) << @intCast(square + 8 * i);
-        if (f + i < 8) attacks |= @as(u64, 1) << @intCast(square + i);
-
-        if (r >= i) attacks |= @as(u64, 1) << @intCast(square - 8 * i);
-        if (f >= i) attacks |= @as(u64, 1) << @intCast(square - i);
-    }
+    horizontalAttacks(&attacks, square, file(square), rank(square));
 
     return attacks;
 }
 
 pub fn bishopAttacks(square: u6) u64 {
-    const r = rank(square);
-    const f = file(square);
-
     var attacks: u64 = 0;
 
-    for (1..8) |i| {
-        if (r + i < 8) {
-            if (f + i < 8) attacks |= @as(u64, 1) << @intCast(square + 9 * i);
-            if (f >= i) attacks |= @as(u64, 1) << @intCast(square + 7 * i);
-        }
-        if (r >= i) {
-            if (f + i < 8) attacks |= @as(u64, 1) << @intCast(square - 7 * i);
-            if (f >= i) attacks |= @as(u64, 1) << @intCast(square - 9 * i);
-        }
-    }
+    diagonalAttacks(&attacks, square, file(square), rank(square));
 
     return attacks;
 }
 
 pub fn queenAttacks(square: u6) u64 {
-    return rookAttacks(square) | bishopAttacks(square);
+    var attacks: u64 = 0;
+
+    diagonalAttacks(&attacks, square, file(square), rank(square));
+    horizontalAttacks(&attacks, square, file(square), rank(square));
+
+    return attacks;
 }
