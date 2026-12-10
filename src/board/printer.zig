@@ -3,7 +3,7 @@ const std = @import("std");
 const Board = @import("board.zig").Board;
 const PieceType = @import("board.zig").PieceType;
 
-pub fn print(board: *const Board) void {
+pub fn print(board: *const Board, attacking: u64) void {
     for (0..8) |r| {
         const rank = 7 - r;
         for (0..8) |f| {
@@ -14,6 +14,13 @@ pub fn print(board: *const Board) void {
             var found = false;
             for (board.pieces, 0..) |color, j| {
                 for (color, 0..) |piece, i| {
+                    if ((attacking & mask) != 0) {
+                        std.debug.print("A ", .{});
+
+                        found = true;
+                        break;
+                    }
+
                     if ((piece & mask) != 0) {
                         const symbol = pieceSymbol(@fromBackingInt(@intCast(i)));
 
