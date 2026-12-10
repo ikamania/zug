@@ -83,8 +83,23 @@ pub fn knightAttacks(square: u6) u64 {
     return attacks;
 }
 
-// pub fn rookAttacks(square: u6) u64 {}
-//
+pub fn rookAttacks(square: u6) u64 {
+    const r = rank(square);
+    const f = file(square);
+
+    var attacks: u64 = 0;
+
+    for (1..8) |i| {
+        if (r + i < 8) attacks |= @as(u64, 1) << @intCast(square + 8 * i);
+        if (f + i < 8) attacks |= @as(u64, 1) << @intCast(square + i);
+
+        if (r >= i) attacks |= @as(u64, 1) << @intCast(square - 8 * i);
+        if (f >= i) attacks |= @as(u64, 1) << @intCast(square - i);
+    }
+
+    return attacks;
+}
+
 // pub fn bishopAttacks(square: u6) u64 {}
 //
 // pub fn queenAttacks(square: u6) u64 {}
