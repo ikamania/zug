@@ -4,14 +4,17 @@ const Board = @import("board.zig").Board;
 const PieceType = @import("board.zig").PieceType;
 
 pub fn print(board: *const Board) void {
-    for (0..8) |rank| {
-        for (0..8) |file| {
-            const square = rank * 8 + file;
-            var found = false;
+    for (0..8) |r| {
+        const rank = 7 - r;
+        for (0..8) |f| {
+            const file = 7 - f;
+            const square: u6 = @intCast(rank * 8 + file);
+            const mask = @as(u64, 1) << square;
 
+            var found = false;
             for (board.pieces, 0..) |color, j| {
                 for (color, 0..) |piece, i| {
-                    if ((piece & (@as(u64, 1) << @intCast(square))) != 0) {
+                    if ((piece & mask) != 0) {
                         const symbol = pieceSymbol(@fromBackingInt(@intCast(i)));
 
                         const final_symbol = if (j == 0)
