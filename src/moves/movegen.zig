@@ -1,12 +1,15 @@
 const Board = @import("../board/board.zig").Board;
 const Color = @import("../board/board.zig").Color;
+const PieceType = @import("../board/board.zig").PieceType;
 const Move = @import("move.zig").Move;
 const MoveList = @import("move_list.zig").MoveList;
 
 const FILE_A: u64 = 0x0101010101010101;
 const FILE_H: u64 = 0x8080808080808080;
 
+const RANK_3: u64 = 0x0000000000FF0000;
 const RANK_2: u64 = 0x000000000000FF00;
+const RANK_6: u64 = 0x0000FF0000000000;
 const RANK_7: u64 = 0x00FF000000000000;
 const RANK_1: u64 = 0x00000000000000FF;
 
@@ -17,7 +20,7 @@ fn opposite(color: Color) Color {
 fn getOccupancy(board: *const Board, color: Color) u64 {
     var occupancy: u64 = 0;
 
-    for (board.pieces[color]) |piece| {
+    for (board.pieces[@backingInt(color)]) |piece| {
         occupancy |= piece;
     }
     return occupancy;
@@ -30,37 +33,58 @@ fn getAllOccupancy(board: *Board) u64 {
 pub fn generateMoves(board: *const Board, color: Color) MoveList {
     var moves = MoveList{};
 
-    pawnMoves(&board, color, &moves);
+    pawnMoves(board, color, &moves);
 
     return moves;
 }
 
 fn pawnMoves(board: *const Board, color: Color, moves: *MoveList) void {
-    var pawns = board.pieces[color][.pawn];
+    const pawns = board.pieces[@backingInt(color)][@backingInt(PieceType.pawn)];
 
-    const enemy = board.getOccupancy(opposite(color));
-    const occup = board.getOccupancy(color) | enemy;
+    const enemy = getOccupancy(board, opposite(color));
+    const occup = getOccupancy(board, color) | enemy;
     const empty = ~occup;
 
-    while (pawns != 0) {
-        const square = @ctz(pawns); // count trailing zeroes
+    var single: u64 = undefined;
+    var double: u64 = undefined;
+    var left: u64 = undefined;
+    var right: u64 = undefined;
 
-        pawns &= pawns - 1;
+    var offsets: [4]i32 = undefined;
 
-        if (color == .white) {
-            var single = (pawns << 8) & empty;
-            var double = (((pawns & RANK_2) << 8) & empty);
-            double = (double << 8) & empty;
+    if (color == .white) {
+        single = (pawns << 8) & empty;
+        double = ((single & RANK_3) << 8) & empty;
 
-            var l = ((pawns & ~FILE_A) << 7) & enemy;
-            var r = ((pawns & ~FILE_H) << 9) & enemy;
-        } else {
-            var single = (pawns >> 8) & empty;
-            var double = (((pawns & RANK_7) >> 8) & empty);
-            double = (double >> 8) & empty;
+        left = ((pawns & ~FILE_A) << 7) & enemy;
+        right = ((pawns & ~FILE_H) << 9) & enemy;
 
-            var l = ((pawns & ~FILE_A) >> 9) & enemy;
-            var r = ((pawns & ~FILE_H) >> 7) & enemy;
+        offsets = .{ -8, -16, -7, -9 };
+    } else {
+        single = (pawns >> 8) & empty;
+        double = ((single & RANK_6) >> 8) & empty;
+
+        left = ((pawns & ~FILE_A) >> 9) & enemy;
+        right = ((pawns & ~FILE_H) >> 7) & enemy;
+
+        offsets = .{ 8, 16, 9, 7 };
+    }
+
+    const targets = [4]u64{ single, double, left, right };
+
+    for (targets, offsets) |target, offset| {
+        var bb = target;
+
+        while (bb != 0) {
+            const to: u6 = @intCast(@ctz(bb));
+            bb &= bb - 1; // kernighan's algorithm
+
+            const from: u6 = @intCast(@as(i32, to) + offset);
+
+            moves.append(.{
+                .from = from,
+                .to = to,
+            });
         }
     }
 }
