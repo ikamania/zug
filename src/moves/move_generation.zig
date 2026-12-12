@@ -37,6 +37,7 @@ pub fn generateMoves(board: *const Board, color: Color) MoveList {
     var moves = MoveList{};
 
     pawnMoves(board, color, &moves);
+    kingMoves(board, color, &moves);
 
     return moves;
 }
@@ -99,5 +100,36 @@ fn pawnMoves(board: *const Board, color: Color, moves: *MoveList) void {
                 });
             }
         }
+    }
+}
+
+fn kingMoves(board: *const Board, color: Color, moves: *MoveList) void {
+    // this assumes there is only one king on each color
+    const kings = board.pieces[@backingInt(color)][@backingInt(Piece.king)];
+
+    if (kings == 0)
+        return;
+
+    const occup = ~getOccupancy(board, color);
+
+    var all =
+        ((kings << 9) & occup) |
+        ((kings << 8) & occup) |
+        ((kings << 7) & occup) |
+        ((kings << 1) & occup) |
+        ((kings >> 1) & occup) |
+        ((kings >> 7) & occup) |
+        ((kings >> 8) & occup) |
+        ((kings >> 9) & occup);
+
+    const from: u6 = @intCast(@ctz(kings));
+    while (all != 0) {
+        const to: u6 = @intCast(@ctz(all));
+        all &= all - 1;
+
+        moves.append(.{
+            .from = from,
+            .to = to,
+        });
     }
 }
