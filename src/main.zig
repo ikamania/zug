@@ -3,7 +3,7 @@ const std = @import("std");
 const Board = @import("board/board.zig").Board;
 const print = @import("utils/printer.zig");
 const attac = @import("attacks/attacks.zig");
-const genmo = @import("moves/movegen.zig");
+const genmo = @import("moves/move_generation.zig");
 const movel = @import("moves/move_list.zig");
 
 pub fn main() !void {
