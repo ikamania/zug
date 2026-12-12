@@ -14,6 +14,8 @@ const RANK_6: u64 = 0x0000FF0000000000;
 const RANK_7: u64 = 0x00FF000000000000;
 const RANK_1: u64 = 0x00000000000000FF;
 
+const PROMOTIONS: [4]Piece = {.rook, .bishop, .queen, .knight};
+
 fn opposite(color: Color) Color {
     return if (color == .white) return .black else .white;
 }
@@ -82,10 +84,20 @@ fn pawnMoves(board: *const Board, color: Color, moves: *MoveList) void {
 
             const from: u6 = @intCast(@as(i32, to) + offset);
 
-            moves.append(.{
-                .from = from,
-                .to = to,
-            });
+            if ((color == .white and to > 55) or (color == .black and to < 9)) {
+                for (PROMOTIONS) |promotion| {
+                    moves.append(.{
+                        .from = from,
+                        .to = to,
+                        .promotion = promotion,
+                    });
+                }
+            } else {
+                moves.append(.{
+                    .from = from,
+                    .to = to,
+                });
+            }
         }
     }
 }
