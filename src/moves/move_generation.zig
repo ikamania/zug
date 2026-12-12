@@ -14,7 +14,7 @@ const RANK_6: u64 = 0x0000FF0000000000;
 const RANK_7: u64 = 0x00FF000000000000;
 const RANK_1: u64 = 0x00000000000000FF;
 
-const PROMOTIONS: [4]Piece = {.rook, .bishop, .queen, .knight};
+const PROMOTIONS: [4]Piece = .{ .rook, .bishop, .queen, .knight };
 
 fn opposite(color: Color) Color {
     return if (color == .white) return .black else .white;
