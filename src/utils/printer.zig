@@ -1,8 +1,9 @@
 const std = @import("std");
 
-const b = @import("../board/board.zig");
+const Board = @import("../board/board.zig").Board;
+const Piece = @import("../board/piece.zig").Piece;
 
-pub fn printBoard(board: *const b.Board, attacking: u64) void {
+pub fn printBoard(board: *const Board, attacking: u64) void {
     for (0..8) |r| {
         const rank = 7 - r;
         for (0..8) |f| {
@@ -42,7 +43,7 @@ pub fn printBoard(board: *const b.Board, attacking: u64) void {
     }
 }
 
-fn pieceSymbol(piece: b.PieceType) u8 {
+fn pieceSymbol(piece: Piece) u8 {
     return switch (piece) {
         .pawn => 'P',
         .knight => 'N',

@@ -1,6 +1,7 @@
 const Board = @import("../board/board.zig").Board;
-const Color = @import("../board/board.zig").Color;
-const PieceType = @import("../board/board.zig").PieceType;
+const Color = @import("../board/color.zig").Color;
+const Piece = @import("../board/piece.zig").Piece;
+
 const Move = @import("move.zig").Move;
 const MoveList = @import("move_list.zig").MoveList;
 
@@ -39,7 +40,7 @@ pub fn generateMoves(board: *const Board, color: Color) MoveList {
 }
 
 fn pawnMoves(board: *const Board, color: Color, moves: *MoveList) void {
-    const pawns = board.pieces[@backingInt(color)][@backingInt(PieceType.pawn)];
+    const pawns = board.pieces[@backingInt(color)][@backingInt(Piece.pawn)];
 
     const enemy = getOccupancy(board, opposite(color));
     const occup = getOccupancy(board, color) | enemy;

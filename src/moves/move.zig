@@ -1,7 +1,7 @@
-const PieceType = @import("../board/board.zig").PieceType;
+const Piece = @import("../board/piece.zig").Piece;
 
 pub const Move = struct {
     from: u6,
     to: u6,
-    promotion: ?PieceType = null,
+    promotion: ?Piece = null,
 };
