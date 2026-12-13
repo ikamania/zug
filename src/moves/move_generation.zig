@@ -18,6 +18,13 @@ const RANK_7: u64 = 0x00FF000000000000;
 
 const PROMOTIONS: [4]Piece = .{ .rook, .bishop, .queen, .knight };
 
+const ROOK_DIRECTIONS = [_][2]i8{
+    .{ 0, 1 },
+    .{ 0, -1 },
+    .{ 1, 0 },
+    .{ -1, 0 },
+};
+
 fn opposite(color: Color) Color {
     return if (color == .white) return .black else .white;
 }
@@ -175,7 +182,7 @@ fn knightMoves(board: *const Board, color: Color, moves: *MoveList) void {
     }
 }
 
-fn slidingMoves(board: *const Board, piece: Piece, color: Color, moves: *MoveList, directions: []const i8) void {
+fn slidingMoves(board: *const Board, piece: Piece, color: Color, moves: *MoveList, directions: []const [2]i8) void {
     var bb = board.pieces[@backingInt(color)][@backingInt(piece)];
 
     const frien = getOccupancy(board, color);
@@ -185,36 +192,33 @@ fn slidingMoves(board: *const Board, piece: Piece, color: Color, moves: *MoveLis
         const from: u6 = @intCast(@ctz(bb));
         bb &= bb - 1;
 
-        for (directions) |direction| {
-            var t: i8 = 1;
+        const from_r = from / 8;
+        const from_f = from % 8;
 
-            while (true) {
-                const a: i8 = @as(i8, @intCast(from)) + direction * t;
+        for (directions) |dir| {
+            var r = from_r + dir[0];
+            var f = from_f + dir[1];
 
-                if (a > 63 or a < 0) break;
-
-                const b: u6 = @intCast(a);
-
-                if (direction == 1 or direction == -1) {
-                    if (b / 8 != from / 8) break; // if going west and east check if rnak is changing
-                }
-
-                const target = @as(u64, 1) << b;
+            while (r >= 0 and r < 8 and f >= 0 and f < 8) : ({
+                r += dir[0];
+                f += dir[1];
+            }) {
+                const to: u6 = @intCast(r * 8 + f);
+                const target = @as(u64, 1) << to;
 
                 if ((target & frien) != 0) break;
 
                 moves.append(.{
                     .from = from,
-                    .to = b,
+                    .to = to,
                 });
 
                 if ((target & enemy) != 0) break;
-                t += 1;
             }
         }
     }
 }
 
 fn rookMoves(board: *const Board, color: Color, moves: *MoveList) void {
-    slidingMoves(board, .rook, color, moves, &[_]i8{ 8, -8, 1, -1 });
+    slidingMoves(board, .rook, color, moves, &ROOK_DIRECTIONS);
 }
