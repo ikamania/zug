@@ -6,13 +6,15 @@ const Move = @import("move.zig").Move;
 const MoveList = @import("move_list.zig").MoveList;
 
 const FILE_A: u64 = 0x0101010101010101;
+const FILE_B: u64 = 0x0202020202020202;
+const FILE_G: u64 = 0x4040404040404040;
 const FILE_H: u64 = 0x8080808080808080;
 
-const RANK_3: u64 = 0x0000000000FF0000;
+const RANK_1: u64 = 0x00000000000000FF;
 const RANK_2: u64 = 0x000000000000FF00;
+const RANK_3: u64 = 0x0000000000FF0000;
 const RANK_6: u64 = 0x0000FF0000000000;
 const RANK_7: u64 = 0x00FF000000000000;
-const RANK_1: u64 = 0x00000000000000FF;
 
 const PROMOTIONS: [4]Piece = .{ .rook, .bishop, .queen, .knight };
 
@@ -38,6 +40,7 @@ pub fn generateMoves(board: *const Board, color: Color) MoveList {
 
     pawnMoves(board, color, &moves);
     kingMoves(board, color, &moves);
+    knightMoves(board, color, &moves);
 
     return moves;
 }
@@ -133,5 +136,40 @@ fn kingMoves(board: *const Board, color: Color, moves: *MoveList) void {
             .from = from,
             .to = to,
         });
+    }
+}
+
+fn knightMoves(board: *const Board, color: Color, moves: *MoveList) void {
+    var k_bb = board.pieces[@backingInt(color)][@backingInt(Piece.knight)];
+
+    const occup = ~getOccupancy(board, color);
+
+    while (k_bb != 0) {
+        const from: u6 = @intCast(@ctz(k_bb));
+        k_bb &= k_bb - 1;
+
+        const k = @as(u64, 1) << from;
+
+        var all =
+            ((k & ~FILE_H) << 17) |
+            ((k & ~FILE_A) << 15) |
+            ((k & ~FILE_H) >> 15) |
+            ((k & ~FILE_A) >> 17) |
+            ((k & ~FILE_G & ~FILE_H) << 10) |
+            ((k & ~FILE_A & ~FILE_B) >> 10) |
+            ((k & ~FILE_A & ~FILE_B) << 6) |
+            ((k & ~FILE_G & ~FILE_H) >> 6);
+
+        all &= occup;
+
+        while (all != 0) {
+            const to: u6 = @intCast(@ctz(all));
+            all &= all - 1;
+
+            moves.append(.{
+                .from = from,
+                .to = to,
+            });
+        }
     }
 }
