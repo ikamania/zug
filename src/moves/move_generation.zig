@@ -41,6 +41,7 @@ pub fn generateMoves(board: *const Board, color: Color) MoveList {
     pawnMoves(board, color, &moves);
     kingMoves(board, color, &moves);
     knightMoves(board, color, &moves);
+    rookMoves(board, color, &moves);
 
     return moves;
 }
@@ -170,6 +171,48 @@ fn knightMoves(board: *const Board, color: Color, moves: *MoveList) void {
                 .from = from,
                 .to = to,
             });
+        }
+    }
+}
+
+fn rookMoves(board: *const Board, color: Color, moves: *MoveList) void {
+    var r_bb = board.pieces[@backingInt(color)][@backingInt(Piece.rook)];
+
+    const frien = getOccupancy(board, color);
+    const enemy = getOccupancy(board, opposite(color));
+
+    const direc = [4]i8{ 8, -8, 1, -1 };
+
+    while (r_bb != 0) {
+        const from: u6 = @intCast(@ctz(r_bb));
+        r_bb &= r_bb - 1;
+
+        for (direc) |direction| {
+            var t: i8 = 1;
+
+            while (true) {
+                const a: i8 = @as(i8, @intCast(from)) + direction * t;
+
+                if (a > 63 or a < 0) break;
+
+                const b: u6 = @intCast(a);
+
+                if (direction == 1 or direction == -1) {
+                    if (b / 8 != from / 8) break; // if going west and east check if rnak is changing
+                }
+
+                const target = @as(u64, 1) << b;
+
+                if ((target & frien) != 0) break;
+
+                moves.append(.{
+                    .from = from,
+                    .to = b,
+                });
+
+                if ((target & enemy) != 0) break;
+                t += 1;
+            }
         }
     }
 }
