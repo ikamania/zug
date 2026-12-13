@@ -113,14 +113,16 @@ fn kingMoves(board: *const Board, color: Color, moves: *MoveList) void {
     const occup = ~getOccupancy(board, color);
 
     var all =
-        ((kings << 9) & occup) |
-        ((kings << 8) & occup) |
-        ((kings << 7) & occup) |
-        ((kings << 1) & occup) |
-        ((kings >> 1) & occup) |
-        ((kings >> 7) & occup) |
-        ((kings >> 8) & occup) |
-        ((kings >> 9) & occup);
+        (kings << 8) |
+        (kings >> 8) |
+        ((kings & ~FILE_A) << 7) |
+        ((kings & ~FILE_A) >> 1) |
+        ((kings & ~FILE_A) >> 9) |
+        ((kings & ~FILE_H) << 9) |
+        ((kings & ~FILE_H) << 1) |
+        ((kings & ~FILE_H) >> 7);
+
+    all &= occup;
 
     const from: u6 = @intCast(@ctz(kings));
     while (all != 0) {
