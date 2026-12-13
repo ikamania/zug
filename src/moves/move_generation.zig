@@ -10,8 +10,6 @@ const FILE_B: u64 = 0x0202020202020202;
 const FILE_G: u64 = 0x4040404040404040;
 const FILE_H: u64 = 0x8080808080808080;
 
-const RANK_1: u64 = 0x00000000000000FF;
-const RANK_2: u64 = 0x000000000000FF00;
 const RANK_3: u64 = 0x0000000000FF0000;
 const RANK_6: u64 = 0x0000FF0000000000;
 const RANK_7: u64 = 0x00FF000000000000;
@@ -23,7 +21,7 @@ const BISHOP_DIRECTIONS = [_][2]i8{ .{ 1, 1 }, .{ 1, -1 }, .{ -1, 1 }, .{ -1, -1
 const QUEEN_DIRECTIONS = ROOK_DIRECTIONS ++ BISHOP_DIRECTIONS;
 
 fn opposite(color: Color) Color {
-    return if (color == .white) return .black else .white;
+    return if (color == .white) .black else .white;
 }
 
 fn getOccupancy(board: *const Board, color: Color) u64 {
@@ -35,7 +33,7 @@ fn getOccupancy(board: *const Board, color: Color) u64 {
     return occupancy;
 }
 
-fn getAllOccupancy(board: *Board) u64 {
+fn getAllOccupancy(board: *const Board) u64 {
     return getOccupancy(board, .white) | getOccupancy(board, .black);
 }
 
@@ -95,7 +93,7 @@ fn pawnMoves(board: *const Board, color: Color, moves: *MoveList) void {
 
             const from: u6 = @intCast(@as(i32, to) + offset);
 
-            if ((color == .white and to > 55) or (color == .black and to < 9)) {
+            if ((color == .white and to > 55) or (color == .black and to < 8)) {
                 for (PROMOTIONS) |promotion| {
                     moves.append(.{
                         .from = from,
