@@ -1,9 +1,8 @@
 const std = @import("std");
 const bb = @import("bit_board.zig");
 
-pub const Color = enum(u1) { white, black };
-
-pub const PieceType = enum(u3) { pawn, knight, bishop, rook, queen, king };
+const Color = @import("color.zig").Color;
+const Piece = @import("piece.zig").Piece;
 
 pub const Board = struct {
     pieces: [2][6]bb.BitBoard,
@@ -17,7 +16,7 @@ pub const Board = struct {
     pub fn setPiece(
         self: *Board,
         color: Color,
-        piece: PieceType,
+        piece: Piece,
         square: u6,
     ) void {
         bb.setBit(
