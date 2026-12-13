@@ -18,12 +18,9 @@ const RANK_7: u64 = 0x00FF000000000000;
 
 const PROMOTIONS: [4]Piece = .{ .rook, .bishop, .queen, .knight };
 
-const ROOK_DIRECTIONS = [_][2]i8{
-    .{ 0, 1 },
-    .{ 0, -1 },
-    .{ 1, 0 },
-    .{ -1, 0 },
-};
+const ROOK_DIRECTIONS = [_][2]i8{ .{ 0, 1 }, .{ 0, -1 }, .{ 1, 0 }, .{ -1, 0 } };
+const BISHOP_DIRECTIONS = [_][2]i8{ .{ 1, 1 }, .{ 1, -1 }, .{ -1, 1 }, .{ -1, -1 } };
+const QUEEN_DIRECTIONS = ROOK_DIRECTIONS ++ BISHOP_DIRECTIONS;
 
 fn opposite(color: Color) Color {
     return if (color == .white) return .black else .white;
@@ -49,6 +46,8 @@ pub fn generateMoves(board: *const Board, color: Color) MoveList {
     kingMoves(board, color, &moves);
     knightMoves(board, color, &moves);
     rookMoves(board, color, &moves);
+    bishopMoves(board, color, &moves);
+    queenMoves(board, color, &moves);
 
     return moves;
 }
@@ -221,4 +220,12 @@ fn slidingMoves(board: *const Board, piece: Piece, color: Color, moves: *MoveLis
 
 fn rookMoves(board: *const Board, color: Color, moves: *MoveList) void {
     slidingMoves(board, .rook, color, moves, &ROOK_DIRECTIONS);
+}
+
+fn bishopMoves(board: *const Board, color: Color, moves: *MoveList) void {
+    slidingMoves(board, .bishop, color, moves, &BISHOP_DIRECTIONS);
+}
+
+fn queenMoves(board: *const Board, color: Color, moves: *MoveList) void {
+    slidingMoves(board, .queen, color, moves, &QUEEN_DIRECTIONS);
 }
