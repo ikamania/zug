@@ -175,19 +175,17 @@ fn knightMoves(board: *const Board, color: Color, moves: *MoveList) void {
     }
 }
 
-fn rookMoves(board: *const Board, color: Color, moves: *MoveList) void {
-    var r_bb = board.pieces[@backingInt(color)][@backingInt(Piece.rook)];
+fn slidingMoves(board: *const Board, piece: Piece, color: Color, moves: *MoveList, directions: []const i8) void {
+    var bb = board.pieces[@backingInt(color)][@backingInt(piece)];
 
     const frien = getOccupancy(board, color);
     const enemy = getOccupancy(board, opposite(color));
 
-    const direc = [4]i8{ 8, -8, 1, -1 };
+    while (bb != 0) {
+        const from: u6 = @intCast(@ctz(bb));
+        bb &= bb - 1;
 
-    while (r_bb != 0) {
-        const from: u6 = @intCast(@ctz(r_bb));
-        r_bb &= r_bb - 1;
-
-        for (direc) |direction| {
+        for (directions) |direction| {
             var t: i8 = 1;
 
             while (true) {
@@ -215,4 +213,8 @@ fn rookMoves(board: *const Board, color: Color, moves: *MoveList) void {
             }
         }
     }
+}
+
+fn rookMoves(board: *const Board, color: Color, moves: *MoveList) void {
+    slidingMoves(board, .rook, color, moves, &[_]i8{ 8, -8, 1, -1 });
 }
