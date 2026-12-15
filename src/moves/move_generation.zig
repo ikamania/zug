@@ -39,7 +39,7 @@ fn getAllOccupancy(board: *const Board) u64 {
     return getOccupancy(board, .white) | getOccupancy(board, .black);
 }
 
-pub fn generateMoves(board: *const Board, color: Color) MoveList {
+pub fn generateMoves(board: *Board, color: Color) MoveList {
     var moves = MoveList{};
 
     pawnMoves(board, color, &moves);
