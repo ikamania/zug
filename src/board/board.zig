@@ -50,6 +50,7 @@ pub const Board = struct {
                 }
             }
         }
+        return null;
     }
 
     pub fn occupancy(self: *Board) u64 {
@@ -116,7 +117,9 @@ pub const Board = struct {
         self.setPiece(undo.moving_color, undo.moving_piece, move.from);
 
         if (undo.captured_piece) |piece| {
-            self.setPiece(undo.captured_color, piece, move.to);
+            if (undo.captured_color) |captured_color| {
+                self.setPiece(captured_color, piece, move.to);
+            }
         }
     }
 };
