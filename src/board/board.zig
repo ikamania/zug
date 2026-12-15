@@ -60,4 +60,25 @@ pub const Board = struct {
         }
         return occupied;
     }
+
+    pub fn makeMove(self: *Board, move: Move) Undo {
+        const moving = self.getPieceAt(move.from).?;
+        const captur = self.getPieceAt(move.to);
+
+        const undo = Undo{
+            .moving_piece = moving.piece,
+            .moving_color = moving.color,
+            .captured_piece = if (captur) |p| p.piece else null,
+            .captured_color = if (captur) |p| p.color else null,
+        };
+
+        self.removePiece(moving.color, moving.piece, move.from);
+
+        if (captur) |p| {
+            self.removePiece(p.color, p.piece, move.to);
+        }
+        self.setPiece(moving.color, moving.piece, move.to);
+
+        return undo;
+    }
 };
