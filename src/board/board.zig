@@ -81,4 +81,13 @@ pub const Board = struct {
 
         return undo;
     }
+
+    pub fn undoMove(self: *Board, move: Move, undo: Undo) void {
+        self.removePiece(undo.moving_color, undo.moving_piece, move.to);
+        self.setPiece(undo.moving_color, undo.moving_piece, move.from);
+
+        if (undo.captured_piece) |piece| {
+            self.setPiece(undo.captured_color, piece, move.to);
+        }
+    }
 };
