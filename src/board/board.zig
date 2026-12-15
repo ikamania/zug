@@ -7,6 +7,8 @@ const Piece = @import("piece.zig").Piece;
 const Move = @import("../moves/move.zig").Move;
 const Undo = @import("undo.zig").Undo;
 
+const attac = @import("../attacks/attacks.zig");
+
 pub const PieceInfo = struct {
     color: Color,
     piece: Piece,
@@ -59,6 +61,33 @@ pub const Board = struct {
             }
         }
         return occupied;
+    }
+
+    // return attacked squares by specified color
+    pub fn attackedSquares(self: *Board, color: Color) u64 {
+        var attacks: u64 = 0;
+        const occupied: u64 = self.occupancy();
+
+        for (self.pieces[@backingInt(color)], 0..) |piece_bb, index| {
+            var pieces = piece_bb;
+            const piece: Piece = @fromBackingInt(@intCast(index));
+
+            while (pieces != 0) {
+                const square: u6 = @intCast(@ctz(pieces));
+                pieces &= pieces - 1;
+
+                attacks |= switch (piece) {
+                    .pawn => attac.pawnAttacks(square, color == .white),
+                    .knight => attac.knightAttacks(square),
+                    .bishop => attac.bishopAttacks(square, occupied),
+                    .rook => attac.rookAttacks(square, occupied),
+                    .queen => attac.queenAttacks(square, occupied),
+                    .king => attac.kingAttacks(square),
+                };
+            }
+        }
+
+        return attacks;
     }
 
     pub fn makeMove(self: *Board, move: Move) Undo {
