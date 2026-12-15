@@ -24,4 +24,15 @@ pub const Board = struct {
             square,
         );
     }
+
+    pub fn occupancy(self: *Board) u64 {
+        var occupied: u64 = 0;
+
+        for (self.pieces) |color| {
+            for (color) |piece| {
+                occupied |= piece;
+            }
+        }
+        return occupied;
+    }
 };
