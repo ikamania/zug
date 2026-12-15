@@ -4,6 +4,14 @@ const bb = @import("bit_board.zig");
 const Color = @import("color.zig").Color;
 const Piece = @import("piece.zig").Piece;
 
+const Move = @import("../moves/move.zig").Move;
+const Undo = @import("undo.zig").Undo;
+
+pub const PieceInfo = struct {
+    color: Color,
+    piece: Piece,
+};
+
 pub const Board = struct {
     pieces: [2][6]bb.BitBoard,
 
@@ -13,16 +21,33 @@ pub const Board = struct {
         };
     }
 
-    pub fn setPiece(
-        self: *Board,
-        color: Color,
-        piece: Piece,
-        square: u6,
-    ) void {
+    pub fn setPiece(self: *Board, color: Color, piece: Piece, square: u6) void {
         bb.setBit(
             &self.pieces[@backingInt(color)][@backingInt(piece)],
             square,
         );
+    }
+
+    pub fn removePiece(self: *Board, color: Color, piece: Piece, square: u6) void {
+        bb.clearBit(
+            &self.pieces[@backingInt(color)][@backingInt(piece)],
+            square,
+        );
+    }
+
+    pub fn getPieceAt(self: *Board, square: u6) ?PieceInfo {
+        const mask = @as(u64, 1) << square;
+
+        for (self.pieces, 0..) |color_pieces, color_index| {
+            for (color_pieces, 0..) |piece, piece_index| {
+                if ((piece & mask) != 0) {
+                    return .{
+                        .color = @fromBackingInt(@intCast(color_index)),
+                        .piece = @fromBackingInt(@intCast(piece_index)),
+                    };
+                }
+            }
+        }
     }
 
     pub fn occupancy(self: *Board) u64 {
