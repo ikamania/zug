@@ -14,12 +14,31 @@ pub const PieceInfo = struct {
     piece: Piece,
 };
 
+pub const Castling = struct {
+    white_king_side: bool = false,
+    black_king_side: bool = false,
+    white_queen_side: bool = false,
+    black_queen_side: bool = false,
+};
+
 pub const Board = struct {
     pieces: [2][6]bb.BitBoard,
+
+    side_to_move: Color,
+    castling: Castling,
+    en_passant: ?u6,
+    halfmove_clock: u16, // reset to zero if capture of pawn move
+    fullmove_clock: u16, // starts from one increment by one when black moves
+    // need to save this info in Undo struct
 
     pub fn empty() Board {
         return .{
             .pieces = std.mem.zeroes([2][6]bb.BitBoard),
+            .side_to_move = .white,
+            .castling = .{},
+            .en_passant = null,
+            .halfmove_clock = 0,
+            .fullmove_clock = 1, // starts from one
         };
     }
 
