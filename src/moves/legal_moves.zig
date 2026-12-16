@@ -4,7 +4,7 @@ const Color = @import("../board/color.zig").Color;
 const Move = @import("move.zig").Move;
 const MoveList = @import("move_list.zig").MoveList;
 
-pub fn filterLegalMoves(board: *Board, color: Color, moves: MoveList) MoveList {
+pub fn filterLegalMoves(board: *Board, color: Color, moves: *const MoveList) MoveList {
     var legal_moves = MoveList{};
 
     for (moves.items()) |move| {

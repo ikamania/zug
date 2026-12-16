@@ -49,7 +49,7 @@ pub fn generateMoves(board: *Board, color: Color) MoveList {
     bishopMoves(board, color, &moves);
     queenMoves(board, color, &moves);
 
-    return legal_moves.filterLegalMoves(board, color, moves);
+    return legal_moves.filterLegalMoves(board, color, &moves);
 }
 
 fn pawnMoves(board: *const Board, color: Color, moves: *MoveList) void {
