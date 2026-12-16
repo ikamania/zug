@@ -12,27 +12,92 @@ fn rank(square: u6) usize {
     return square / 8;
 }
 
-fn horizontalAttacks(attacks: *u64, square: u6, f: usize, r: usize) void {
-    for (1..8) |i| {
-        if (r + i < 8) attacks.* |= ONE << @intCast(square + 8 * i);
-        if (f + i < 8) attacks.* |= ONE << @intCast(square + i);
+fn horizontalAttacks(square: u6, occupancy: u64) u64 {
+    var attacks: u64 = 0;
 
-        if (r >= i) attacks.* |= ONE << @intCast(square - 8 * i);
-        if (f >= i) attacks.* |= ONE << @intCast(square - i);
+    const f = file(square);
+    const r = rank(square);
+
+    for (1..8) |i| {
+        if (f + i >= 8) break;
+
+        const target = square + @as(u6, @intCast(i));
+        attacks |= bit(target);
+
+        if ((occupancy & bit(target)) != 0) break;
     }
+
+    for (1..8) |i| {
+        if (f < i) break;
+
+        const target = square - @as(u6, @intCast(i));
+        attacks |= bit(target);
+
+        if ((occupancy & bit(target)) != 0) break;
+    }
+
+    for (1..8) |i| {
+        if (r + i >= 8) break;
+
+        const target = square + @as(u6, @intCast(8 * i));
+        attacks |= bit(target);
+
+        if ((occupancy & bit(target)) != 0) break;
+    }
+
+    for (1..8) |i| {
+        if (r < i) break;
+
+        const target = square - @as(u6, @intCast(8 * i));
+        attacks |= bit(target);
+
+        if ((occupancy & bit(target)) != 0) break;
+    }
+    return attacks;
 }
 
-fn diagonalAttacks(attacks: *u64, square: u6, f: usize, r: usize) void {
+fn diagonalAttacks(square: u6, occupancy: u64) u64 {
+    var attacks: u64 = 0;
+
+    const f = file(square);
+    const r = rank(square);
+
     for (1..8) |i| {
-        if (r + i < 8) {
-            if (f + i < 8) attacks.* |= ONE << @intCast(square + 9 * i);
-            if (f >= i) attacks.* |= ONE << @intCast(square + 7 * i);
-        }
-        if (r >= i) {
-            if (f + i < 8) attacks.* |= ONE << @intCast(square - 7 * i);
-            if (f >= i) attacks.* |= ONE << @intCast(square - 9 * i);
-        }
+        if (f + i >= 8 or r + i >= 8) break;
+
+        const target = square + @as(u6, @intCast(9 * i));
+        attacks |= bit(target);
+
+        if ((occupancy & bit(target)) != 0) break;
     }
+
+    for (1..8) |i| {
+        if (f < i or r + i >= 8) break;
+
+        const target = square + @as(u6, @intCast(7 * i));
+        attacks |= bit(target);
+
+        if ((occupancy & bit(target)) != 0) break;
+    }
+
+    for (1..8) |i| {
+        if (f + i >= 8 or r < i) break;
+
+        const target = square - @as(u6, @intCast(7 * i));
+        attacks |= bit(target);
+
+        if ((occupancy & bit(target)) != 0) break;
+    }
+
+    for (1..8) |i| {
+        if (f < i or r < i) break;
+
+        const target = square - @as(u6, @intCast(9 * i));
+        attacks |= bit(target);
+
+        if ((occupancy & bit(target)) != 0) break;
+    }
+    return attacks;
 }
 
 pub fn pawnAttacks(square: u6, is_white: bool) u64 {
@@ -49,10 +114,10 @@ pub fn pawnAttacks(square: u6, is_white: bool) u64 {
             attacks |= ONE << (square + 9);
     } else {
         if (f > 0 and r > 0)
-            attacks |= ONE << (square - 7);
+            attacks |= ONE << (square - 9);
 
         if (f < 7 and r > 0)
-            attacks |= ONE << (square - 9);
+            attacks |= ONE << (square - 7);
     }
     return attacks;
 }
@@ -108,27 +173,14 @@ pub fn knightAttacks(square: u6) u64 {
     return attacks;
 }
 
-pub fn rookAttacks(square: u6) u64 {
-    var attacks: u64 = 0;
-
-    horizontalAttacks(&attacks, square, file(square), rank(square));
-
-    return attacks;
+pub fn rookAttacks(square: u6, occupancy: u64) u64 {
+    return horizontalAttacks(square, occupancy);
 }
 
-pub fn bishopAttacks(square: u6) u64 {
-    var attacks: u64 = 0;
-
-    diagonalAttacks(&attacks, square, file(square), rank(square));
-
-    return attacks;
+pub fn bishopAttacks(square: u6, occupancy: u64) u64 {
+    return diagonalAttacks(square, occupancy);
 }
 
-pub fn queenAttacks(square: u6) u64 {
-    var attacks: u64 = 0;
-
-    diagonalAttacks(&attacks, square, file(square), rank(square));
-    horizontalAttacks(&attacks, square, file(square), rank(square));
-
-    return attacks;
+pub fn queenAttacks(square: u6, occupancy: u64) u64 {
+    return horizontalAttacks(square, occupancy) | diagonalAttacks(square, occupancy);
 }

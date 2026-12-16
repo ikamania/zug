@@ -4,6 +4,16 @@ const bb = @import("bit_board.zig");
 const Color = @import("color.zig").Color;
 const Piece = @import("piece.zig").Piece;
 
+const Move = @import("../moves/move.zig").Move;
+const Undo = @import("undo.zig").Undo;
+
+const attac = @import("../attacks/attacks.zig");
+
+pub const PieceInfo = struct {
+    color: Color,
+    piece: Piece,
+};
+
 pub const Board = struct {
     pieces: [2][6]bb.BitBoard,
 
@@ -13,15 +23,103 @@ pub const Board = struct {
         };
     }
 
-    pub fn setPiece(
-        self: *Board,
-        color: Color,
-        piece: Piece,
-        square: u6,
-    ) void {
+    pub fn setPiece(self: *Board, color: Color, piece: Piece, square: u6) void {
         bb.setBit(
             &self.pieces[@backingInt(color)][@backingInt(piece)],
             square,
         );
+    }
+
+    pub fn removePiece(self: *Board, color: Color, piece: Piece, square: u6) void {
+        bb.clearBit(
+            &self.pieces[@backingInt(color)][@backingInt(piece)],
+            square,
+        );
+    }
+
+    pub fn getPieceAt(self: *Board, square: u6) ?PieceInfo {
+        const mask = @as(u64, 1) << square;
+
+        for (self.pieces, 0..) |color_pieces, color_index| {
+            for (color_pieces, 0..) |piece, piece_index| {
+                if ((piece & mask) != 0) {
+                    return .{
+                        .color = @fromBackingInt(@intCast(color_index)),
+                        .piece = @fromBackingInt(@intCast(piece_index)),
+                    };
+                }
+            }
+        }
+        return null;
+    }
+
+    pub fn occupancy(self: *Board) u64 {
+        var occupied: u64 = 0;
+
+        for (self.pieces) |color| {
+            for (color) |piece| {
+                occupied |= piece;
+            }
+        }
+        return occupied;
+    }
+
+    // return attacked squares by specified color
+    pub fn attackedSquares(self: *Board, color: Color) u64 {
+        var attacks: u64 = 0;
+        const occupied: u64 = self.occupancy();
+
+        for (self.pieces[@backingInt(color)], 0..) |piece_bb, index| {
+            var pieces = piece_bb;
+            const piece: Piece = @fromBackingInt(@intCast(index));
+
+            while (pieces != 0) {
+                const square: u6 = @intCast(@ctz(pieces));
+                pieces &= pieces - 1;
+
+                attacks |= switch (piece) {
+                    .pawn => attac.pawnAttacks(square, color == .white),
+                    .knight => attac.knightAttacks(square),
+                    .bishop => attac.bishopAttacks(square, occupied),
+                    .rook => attac.rookAttacks(square, occupied),
+                    .queen => attac.queenAttacks(square, occupied),
+                    .king => attac.kingAttacks(square),
+                };
+            }
+        }
+
+        return attacks;
+    }
+
+    pub fn makeMove(self: *Board, move: Move) Undo {
+        const moving = self.getPieceAt(move.from).?;
+        const captur = self.getPieceAt(move.to);
+
+        const undo = Undo{
+            .moving_piece = moving.piece,
+            .moving_color = moving.color,
+            .captured_piece = if (captur) |p| p.piece else null,
+            .captured_color = if (captur) |p| p.color else null,
+        };
+
+        self.removePiece(moving.color, moving.piece, move.from);
+
+        if (captur) |p| {
+            self.removePiece(p.color, p.piece, move.to);
+        }
+        self.setPiece(moving.color, moving.piece, move.to);
+
+        return undo;
+    }
+
+    pub fn undoMove(self: *Board, move: Move, undo: Undo) void {
+        self.removePiece(undo.moving_color, undo.moving_piece, move.to);
+        self.setPiece(undo.moving_color, undo.moving_piece, move.from);
+
+        if (undo.captured_piece) |piece| {
+            if (undo.captured_color) |captured_color| {
+                self.setPiece(captured_color, piece, move.to);
+            }
+        }
     }
 };

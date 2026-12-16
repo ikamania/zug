@@ -5,6 +5,8 @@ const Piece = @import("../board/piece.zig").Piece;
 const Move = @import("move.zig").Move;
 const MoveList = @import("move_list.zig").MoveList;
 
+const legal_moves = @import("legal_moves.zig");
+
 const FILE_A: u64 = 0x0101010101010101;
 const FILE_B: u64 = 0x0202020202020202;
 const FILE_G: u64 = 0x4040404040404040;
@@ -37,7 +39,7 @@ fn getAllOccupancy(board: *const Board) u64 {
     return getOccupancy(board, .white) | getOccupancy(board, .black);
 }
 
-pub fn generateMoves(board: *const Board, color: Color) MoveList {
+pub fn generateMoves(board: *Board, color: Color) MoveList {
     var moves = MoveList{};
 
     pawnMoves(board, color, &moves);
@@ -47,7 +49,7 @@ pub fn generateMoves(board: *const Board, color: Color) MoveList {
     bishopMoves(board, color, &moves);
     queenMoves(board, color, &moves);
 
-    return moves;
+    return legal_moves.filterLegalMoves(board, color, &moves);
 }
 
 fn pawnMoves(board: *const Board, color: Color, moves: *MoveList) void {
