@@ -2,6 +2,36 @@ const std = @import("std");
 const Board = @import("board.zig").Board;
 const PieceInfo = @import("board.zig").PieceInfo;
 
+const Fen = struct {
+    const MAX_SIZE = 90;
+
+    count: usize = 0,
+    buffer: [MAX_SIZE]u8 = undefined,
+
+    pub fn append(self: *Fen, char: u8) void {
+        if (self.count >= MAX_SIZE) return; // ?
+
+        self.buffer[self.count] = char;
+        self.count += 1;
+    }
+
+    pub fn appendInt(self: *Fen, value: anytype) !void {
+        if (self.count >= MAX_SIZE) return error.BufferFull;
+
+        // convert a value into formatted text and write it directly into an existing buffer
+        const appended = try std.fmt.bufPrint(
+            self.buffer[self.count..],
+            "{d}",
+            .{value},
+        );
+        self.count += appended.len;
+    }
+
+    pub fn slice(self: *Fen) []const u8 {
+        return self.buffer[0..self.count];
+    }
+};
+
 pub fn fromFen(fen: []const u8) !Board {
     var board = Board.empty();
     var parts = std.mem.tokenizeScalar(u8, fen, ' ');
@@ -114,6 +144,80 @@ pub fn fromFen(fen: []const u8) !Board {
     return board;
 }
 
-// pub fn toFen(board: *const Board) []const u8 {
-//     return "fen";
-// }
+pub fn toFen(board: *const Board) ![]const u8 {
+    var fen: Fen = .{};
+
+    var rank: usize = 7;
+
+    const piece_chars = [2][6]u8{ // order depends on piece enum
+        .{ 'P', 'N', 'B', 'R', 'Q', 'K' },
+        .{ 'p', 'n', 'b', 'r', 'q', 'k' },
+    };
+
+    while (true) : (rank -= 1) {
+        var empty_count: u8 = 0; // u8 so '0' + x works
+
+        for (0..8) |file| {
+            const squa = rank * 8 + file;
+            const mask = @as(u64, 1) << @intCast(squa);
+
+            var found = false;
+
+            for (0..2) |color| {
+                for (0..6) |piece| {
+                    if ((board.pieces[color][piece] & mask) != 0) {
+                        if (empty_count > 0) {
+                            fen.append('0' + empty_count);
+                            empty_count = 0;
+                        }
+
+                        fen.append(piece_chars[color][piece]);
+
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) break;
+            }
+            if (!found) empty_count += 1;
+        }
+        if (empty_count > 0) fen.append('0' + empty_count);
+        if (rank == 0) break;
+
+        fen.append('/');
+    }
+
+    fen.append(' '); // color
+    fen.append(if (board.side_to_move == .white) 'w' else 'b');
+
+    fen.append(' '); // castling rights
+    const c = board.castling;
+    const s = fen.slice().len;
+
+    // order matters
+    if (c.white_king_side) fen.append('K');
+    if (c.white_queen_side) fen.append('Q');
+    if (c.black_king_side) fen.append('k');
+    if (c.black_queen_side) fen.append('q');
+
+    if (fen.slice().len == s) fen.append('-');
+
+    fen.append(' '); // en passant
+    if (board.en_passant) |square| {
+        const f = square % 8;
+        const r = square / 8;
+
+        fen.append('a' + @as(u8, @intCast(f)));
+        fen.append('1' + @as(u8, @intCast(r)));
+    } else {
+        fen.append('-');
+    }
+
+    fen.append(' '); // halfmove clock
+    try fen.appendInt(board.halfmove_clock);
+
+    fen.append(' '); // fullmove clock
+    try fen.appendInt(board.fullmove_clock);
+
+    return fen.slice();
+}
