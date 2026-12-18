@@ -42,6 +42,10 @@ pub const Board = struct {
         };
     }
 
+    pub fn reset(self: *Board) void {
+        self.* = Board.empty();
+    }
+
     pub fn setPiece(self: *Board, color: Color, piece: Piece, square: u6) void {
         bb.setBit(
             &self.pieces[@backingInt(color)][@backingInt(piece)],
