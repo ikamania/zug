@@ -1,6 +1,12 @@
 const std = @import("std");
 
+const commands = @import("commands.zig");
+
+const Board = @import("../board/board.zig").Board;
+
 pub fn run(io: std.Io) !void {
+    var board = Board.empty();
+
     var stdout_writer = std.Io.File.stdout().writer(io, &.{});
     const stdout = &stdout_writer.interface;
 
@@ -18,25 +24,23 @@ pub fn run(io: std.Io) !void {
         const command = tokens.next() orelse continue;
 
         if (std.mem.eql(u8, command, "uci")) {
-            try stdout.print("id name Zug\n", .{});
-            try stdout.print("id author Irakli Mania\n", .{});
-            try stdout.print("uciok\n", .{});
+            try commands.uci(stdout);
         } else if (std.mem.eql(u8, command, "quit")) {
             break;
         } else if (std.mem.eql(u8, command, "setoption")) {
-            try stdout.print("not implemented\n", .{});
+            commands.setoption();
         } else if (std.mem.eql(u8, command, "position")) {
             try stdout.print("not implemented\n", .{});
         } else if (std.mem.eql(u8, command, "ucinewgame")) {
-            try stdout.print("not implemented\n", .{});
+            commands.ucinewgame(&board);
         } else if (std.mem.eql(u8, command, "isready")) {
-            try stdout.print("not implemented\n", .{});
+            try stdout.print("readyok\n", .{});
         } else if (std.mem.eql(u8, command, "go")) {
-            try stdout.print("not implemented\n", .{});
+            commands.go();
         } else if (std.mem.eql(u8, command, "stop")) {
-            try stdout.print("not implemented\n", .{});
+            commands.stop();
         } else if (std.mem.eql(u8, command, "ponderhit")) {
-            try stdout.print("not implemented\n", .{});
+            commands.ponderhit();
         }
     }
 }
