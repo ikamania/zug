@@ -3,6 +3,7 @@ const std = @import("std");
 const commands = @import("commands.zig");
 
 const Board = @import("../board/board.zig").Board;
+const print = @import("../utils/printer.zig");
 
 pub fn run(io: std.Io) !void {
     var board = Board.empty();
@@ -30,7 +31,7 @@ pub fn run(io: std.Io) !void {
         } else if (std.mem.eql(u8, command, "setoption")) {
             commands.setoption();
         } else if (std.mem.eql(u8, command, "position")) {
-            try stdout.print("not implemented\n", .{});
+            try commands.position(&board, &tokens);
         } else if (std.mem.eql(u8, command, "ucinewgame")) {
             commands.ucinewgame(&board);
         } else if (std.mem.eql(u8, command, "isready")) {
@@ -42,5 +43,7 @@ pub fn run(io: std.Io) !void {
         } else if (std.mem.eql(u8, command, "ponderhit")) {
             commands.ponderhit();
         }
+
+        print.printBoard(&board, 0);
     }
 }
