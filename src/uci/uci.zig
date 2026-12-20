@@ -32,7 +32,7 @@ pub fn run(io: std.Io) !void {
             .ucinewgame => commands.ucinewgame(&board),
             .setoption => commands.setoption(),
             .position => try commands.position(&board, &tokens),
-            .go => commands.go(),
+            .go => try commands.go(stdout, &board, &tokens),
             .stop => commands.stop(),
             .ponderhit => commands.ponderhit(),
         }
