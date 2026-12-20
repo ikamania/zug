@@ -130,7 +130,12 @@ pub const Board = struct {
         if (captur) |p| {
             self.removePiece(p.color, p.piece, move.to);
         }
-        self.setPiece(moving.color, moving.piece, move.to);
+        const piece = if (move.promotion) |promotion|
+            promotion
+        else
+            moving.piece;
+
+        self.setPiece(moving.color, piece, move.to);
 
         return undo;
     }
