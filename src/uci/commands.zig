@@ -1,6 +1,7 @@
 const std = @import("std");
 
 const Board = @import("../board/board.zig").Board;
+const Piece = @import("../board/piece.zig").Piece;
 const fen = @import("../board/fen.zig");
 
 const Fen = fen.Fen;
@@ -55,9 +56,21 @@ pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !voi
         const from = try squareToInt(token[0..2]);
         const to = try squareToInt(token[2..4]);
 
+        const promotion: ?Piece = if (token.len == 5)
+            switch (token[4]) {
+                'q' => .queen,
+                'r' => .rook,
+                'b' => .bishop,
+                'n' => .knight,
+                else => return,
+            }
+        else
+            null;
+
         _ = board.makeMove(.{
             .from = from,
             .to = to,
+            .promotion = promotion,
         });
     }
 }
