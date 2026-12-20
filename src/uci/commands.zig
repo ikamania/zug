@@ -1,0 +1,69 @@
+const std = @import("std");
+
+const Board = @import("../board/board.zig").Board;
+const fen = @import("../board/fen.zig");
+
+const Fen = fen.Fen;
+const fromFen = fen.fromFen;
+
+const squareToInt = @import("../moves/move.zig").squareToInt;
+
+pub const Command = enum {
+    quit,
+    uci,
+    ucinewgame,
+    setoption,
+    position,
+    go,
+    stop,
+    ponderhit,
+};
+
+pub fn uci(stdout: anytype) !void {
+    try stdout.print("id name Zug\n", .{});
+    try stdout.print("id author Irakli Mania\n", .{});
+    try stdout.print("uciok\n", .{});
+}
+
+pub fn ucinewgame(board: *Board) void {
+    board.reset();
+}
+
+pub fn setoption() void {} // configure hash size, threads, search settings, etc
+
+pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !void {
+    const position_type = tokens.next() orelse return;
+
+    if (std.mem.eql(u8, position_type, "startpos")) {
+        board.reset();
+    } else if (std.mem.eql(u8, position_type, "fen")) {
+        var x_fen: Fen = .{};
+
+        while (tokens.next()) |token| {
+            if (std.mem.eql(u8, token, "moves")) break;
+
+            if (x_fen.count > 0) x_fen.append(' ');
+            try x_fen.appendSlice(token);
+        }
+
+        board.* = try fromFen(x_fen.slice());
+    }
+
+    while (tokens.next()) |token| {
+        if (token.len < 4) return;
+
+        const from = try squareToInt(token[0..2]);
+        const to = try squareToInt(token[2..4]);
+
+        _ = board.makeMove(.{
+            .from = from,
+            .to = to,
+        });
+    }
+}
+
+pub fn go() void {} // start searching for a move
+
+pub fn stop() void {}
+
+pub fn ponderhit() void {} // handle pondering (thinking during the opponent's turn)

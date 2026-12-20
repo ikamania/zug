@@ -2,7 +2,7 @@ const std = @import("std");
 const Board = @import("board.zig").Board;
 const PieceInfo = @import("board.zig").PieceInfo;
 
-const Fen = struct {
+pub const Fen = struct {
     const MAX_SIZE = 90;
 
     count: usize = 0,
@@ -13,6 +13,13 @@ const Fen = struct {
 
         self.buffer[self.count] = char;
         self.count += 1;
+    }
+
+    pub fn appendSlice(self: *Fen, string: []const u8) !void {
+        if (string.len > MAX_SIZE - self.count) return error.BufferFull;
+
+        @memcpy(self.buffer[self.count..][0..string.len], string);
+        self.count += string.len;
     }
 
     pub fn appendInt(self: *Fen, value: anytype) !void {
