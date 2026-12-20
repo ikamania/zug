@@ -29,7 +29,7 @@ pub fn ucinewgame(board: *Board) void {
     board.reset();
 }
 
-pub fn setoption() void {}
+pub fn setoption() void {} // configure hash size, threads, search settings, etc
 
 pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !void {
     const position_type = tokens.next() orelse return;
@@ -62,8 +62,8 @@ pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !voi
     }
 }
 
-pub fn go() void {}
+pub fn go() void {} // start searching for a move
 
 pub fn stop() void {}
 
-pub fn ponderhit() void {}
+pub fn ponderhit() void {} // handle pondering (thinking during the opponent's turn)
