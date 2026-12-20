@@ -6,6 +6,8 @@ const fen = @import("../board/fen.zig");
 const Fen = fen.Fen;
 const fromFen = fen.fromFen;
 
+const squareToInt = @import("../moves/move.zig").squareToInt;
+
 pub const Command = enum {
     quit,
     uci,
@@ -30,7 +32,7 @@ pub fn ucinewgame(board: *Board) void {
 pub fn setoption() void {}
 
 pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !void {
-    const position_type = tokens.next() orelse return error.InvalidPosition;
+    const position_type = tokens.next() orelse return;
 
     if (std.mem.eql(u8, position_type, "startpos")) {
         board.reset();
@@ -38,18 +40,25 @@ pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !voi
         var x_fen: Fen = .{};
 
         while (tokens.next()) |token| {
-            if (std.mem.eql(u8, token, "moves")) {
-                // handle moves
-                break;
-            }
-            if (x_fen.count > 0) x_fen.append(' ');
+            if (std.mem.eql(u8, token, "moves")) break;
 
+            if (x_fen.count > 0) x_fen.append(' ');
             try x_fen.appendSlice(token);
         }
 
         board.* = try fromFen(x_fen.slice());
-    } else {
-        return error.InvalidPosition;
+    }
+
+    while (tokens.next()) |token| {
+        if (token.len < 4) return;
+
+        const from = try squareToInt(token[0..2]);
+        const to = try squareToInt(token[2..4]);
+
+        _ = board.makeMove(.{
+            .from = from,
+            .to = to,
+        });
     }
 }
 

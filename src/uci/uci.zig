@@ -24,9 +24,7 @@ pub fn run(io: std.Io) !void {
 
         var tokens = std.mem.tokenizeScalar(u8, line, ' ');
 
-        const command = std.meta.stringToEnum(Command,
-            tokens.next() orelse continue
-        ) orelse continue;
+        const command = std.meta.stringToEnum(Command, tokens.next() orelse continue) orelse continue;
 
         switch (command) {
             .quit => break,
