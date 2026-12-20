@@ -1,5 +1,6 @@
 const std = @import("std");
 
+const Command = @import("commands.zig").Command;
 const commands = @import("commands.zig");
 
 const Board = @import("../board/board.zig").Board;
@@ -22,26 +23,20 @@ pub fn run(io: std.Io) !void {
         if (line.len == 0) continue;
 
         var tokens = std.mem.tokenizeScalar(u8, line, ' ');
-        const command = tokens.next() orelse continue;
 
-        if (std.mem.eql(u8, command, "uci")) {
-            try commands.uci(stdout);
-        } else if (std.mem.eql(u8, command, "quit")) {
-            break;
-        } else if (std.mem.eql(u8, command, "setoption")) {
-            commands.setoption();
-        } else if (std.mem.eql(u8, command, "position")) {
-            try commands.position(&board, &tokens);
-        } else if (std.mem.eql(u8, command, "ucinewgame")) {
-            commands.ucinewgame(&board);
-        } else if (std.mem.eql(u8, command, "isready")) {
-            try stdout.print("readyok\n", .{});
-        } else if (std.mem.eql(u8, command, "go")) {
-            commands.go();
-        } else if (std.mem.eql(u8, command, "stop")) {
-            commands.stop();
-        } else if (std.mem.eql(u8, command, "ponderhit")) {
-            commands.ponderhit();
+        const command = std.meta.stringToEnum(Command,
+            tokens.next() orelse continue
+        ) orelse continue;
+
+        switch (command) {
+            .quit => break,
+            .uci => try commands.uci(stdout),
+            .ucinewgame => commands.ucinewgame(&board),
+            .setoption => commands.setoption(),
+            .position => try commands.position(&board, &tokens),
+            .go => commands.go(),
+            .stop => commands.stop(),
+            .ponderhit => commands.ponderhit(),
         }
 
         print.printBoard(&board, 0);
