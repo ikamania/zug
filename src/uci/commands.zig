@@ -6,6 +6,17 @@ const fen = @import("../board/fen.zig");
 const Fen = fen.Fen;
 const fromFen = fen.fromFen;
 
+pub const Command = enum {
+    quit,
+    uci,
+    ucinewgame,
+    setoption,
+    position,
+    go,
+    stop,
+    ponderhit,
+};
+
 pub fn uci(stdout: anytype) !void {
     try stdout.print("id name Zug\n", .{});
     try stdout.print("id author Irakli Mania\n", .{});
