@@ -10,7 +10,7 @@ pub fn squareToInt(square: []const u8) !u6 {
     if (square.len != 2) return error.InvalidSquare;
 
     const file = square[0] - 'a';
-    const rank = square[0] - '1';
+    const rank = square[1] - '1';
 
     if (file > 7 or rank > 7) return error.InvalidSquare;
 
