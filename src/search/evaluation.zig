@@ -16,7 +16,7 @@ pub fn evaluate(board: *Board) i32 {
 pub fn Material(board: *Board) i32 {
     var score: i32 = 0;
 
-    for (0..5) |i| {
+    for (0..6) |i| {
         const x = PieceValues[i];
 
         score += @popCount(board.pieces[@backingInt(Color.white)][i]) * x;
