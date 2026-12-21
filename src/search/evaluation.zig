@@ -1,4 +1,5 @@
 const Board = @import("../board/board.zig").Board;
+const Color = @import("../board/color.zig").Color;
 const PieceValues = @import("../board/piece.zig").PieceValues;
 
 pub fn evaluate(board: *Board) i32 {
@@ -18,8 +19,8 @@ pub fn Material(board: *Board) i32 {
     for (0..5) |i| {
         const x = PieceValues[i];
 
-        score += @popCount(board.pieces[@backingInt(.white)][i]) * x;
-        score -= @popCount(board.pieces[@backingInt(.black)][i]) * x;
+        score += @popCount(board.pieces[@backingInt(Color.white)][i]) * x;
+        score -= @popCount(board.pieces[@backingInt(Color.black)][i]) * x;
     }
 
     return score;
