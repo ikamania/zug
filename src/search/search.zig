@@ -12,6 +12,26 @@ pub const SearchResult = struct {
     depth: u8,
 };
 
+pub fn search(board: *Board, depth: u8) i32 {
+    if (depth == 0) return eveluate(board);
+
+    const moves = generateMoves(board, board.side_to_move);
+
+    var best_score: i32 = -INF;
+
+    for (moves.items()) |move| {
+        const undo = board.makeMove(move);
+
+        const score = -search(board, depth - 1);
+
+        board.undoMove(move, undo);
+
+        best_score = if (best_score > score) best_score else score;
+    }
+
+    return best_score;
+}
+
 pub fn searchPosition(board: *Board, depth: u8) SearchResult {
     var result = SearchResult{
         .best_move = undefined,
@@ -24,7 +44,7 @@ pub fn searchPosition(board: *Board, depth: u8) SearchResult {
     for (moves.items()) |move| {
         const undo = board.makeMove(move);
 
-        const score = eveluate(board);
+        const score = -search(board, depth - 1);
 
         board.undoMove(move, undo);
 
