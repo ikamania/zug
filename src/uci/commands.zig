@@ -12,6 +12,8 @@ const search = @import("../search/search.zig");
 
 const squareToInt = @import("../moves/move.zig").squareToInt;
 
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
 pub const Command = enum {
     quit,
     uci,
@@ -39,7 +41,7 @@ pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !voi
     const position_type = tokens.next() orelse return;
 
     if (std.mem.eql(u8, position_type, "startpos")) {
-        board.reset();
+        board.* = try fromFen(START_FEN);
     } else if (std.mem.eql(u8, position_type, "fen")) {
         var x_fen: Fen = .{};
 
