@@ -46,6 +46,10 @@ pub const Board = struct {
         self.* = Board.empty();
     }
 
+    pub fn changeSideToMove(self: *Board) void {
+        self.side_to_move = if (self.side_to_move == .white) .black else .white;
+    }
+
     pub fn setPiece(self: *Board, color: Color, piece: Piece, square: u6) void {
         bb.setBit(
             &self.pieces[@backingInt(color)][@backingInt(piece)],
@@ -136,6 +140,7 @@ pub const Board = struct {
             moving.piece;
 
         self.setPiece(moving.color, piece, move.to);
+        self.changeSideToMove();
 
         return undo;
     }
@@ -143,6 +148,7 @@ pub const Board = struct {
     pub fn undoMove(self: *Board, move: Move, undo: Undo) void {
         self.removePiece(undo.moving_color, undo.moving_piece, move.to);
         self.setPiece(undo.moving_color, undo.moving_piece, move.from);
+        self.changeSideToMove();
 
         if (undo.captured_piece) |piece| {
             if (undo.captured_color) |captured_color| {
