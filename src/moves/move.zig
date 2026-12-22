@@ -5,16 +5,29 @@ pub const Move = struct {
     to: u6,
     promotion: ?Piece = null,
 
-    pub fn toUci(self: Move) [4]u8 {
+    pub fn toUci(self: Move) [5]u8 {
         const a: u8 = 'a';
         const b: u8 = '1';
 
-        return .{
+        var result: [5]u8 = .{
             a + self.from % 8,
             b + self.from / 8,
             a + self.to % 8,
             b + self.to / 8,
+            0,
         };
+
+        if (self.promotion) |piece| {
+            result[4] = switch (piece) {
+                .queen => 'q',
+                .rook => 'r',
+                .bishop => 'b',
+                .knight => 'n',
+                .pawn, .king => unreachable,
+            };
+        }
+
+        return result;
     }
 };
 
