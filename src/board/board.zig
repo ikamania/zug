@@ -64,7 +64,7 @@ pub const Board = struct {
         );
     }
 
-    pub fn getPieceAt(self: *Board, square: u6) ?PieceInfo {
+    pub fn getPieceAt(self: *const Board, square: u6) ?PieceInfo {
         const mask = @as(u64, 1) << square;
 
         for (self.pieces, 0..) |color_pieces, color_index| {
@@ -80,7 +80,7 @@ pub const Board = struct {
         return null;
     }
 
-    pub fn occupancy(self: *Board) u64 {
+    pub fn occupancy(self: *const Board) u64 {
         var occupied: u64 = 0;
 
         for (self.pieces) |color| {
@@ -92,7 +92,7 @@ pub const Board = struct {
     }
 
     // return attacked squares by specified color
-    pub fn attackedSquares(self: *Board, color: Color) u64 {
+    pub fn attackedSquares(self: *const Board, color: Color) u64 {
         var attacks: u64 = 0;
         const occupied: u64 = self.occupancy();
 
