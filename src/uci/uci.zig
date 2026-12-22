@@ -29,6 +29,7 @@ pub fn run(io: std.Io) !void {
         switch (command) {
             .quit => break,
             .uci => try commands.uci(stdout),
+            .isready => try stdout.print("readyok\n", .{}),
             .ucinewgame => commands.ucinewgame(&board),
             .setoption => commands.setoption(),
             .position => try commands.position(&board, &tokens),
@@ -37,6 +38,6 @@ pub fn run(io: std.Io) !void {
             .ponderhit => commands.ponderhit(),
         }
 
-        print.printBoard(&board, 0);
+        // print.printBoard(&board, 0);
     }
 }

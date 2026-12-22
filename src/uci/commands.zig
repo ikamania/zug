@@ -17,6 +17,7 @@ const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 pub const Command = enum {
     quit,
     uci,
+    isready,
     ucinewgame,
     setoption,
     position,
