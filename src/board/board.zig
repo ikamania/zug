@@ -6,19 +6,13 @@ const Piece = @import("piece.zig").Piece;
 
 const Move = @import("../moves/move.zig").Move;
 const Undo = @import("undo.zig").Undo;
+const Castling = @import("undo.zig").Castling;
 
 const attac = @import("../attacks/attacks.zig");
 
 pub const PieceInfo = struct {
     color: Color,
     piece: Piece,
-};
-
-pub const Castling = struct {
-    white_king_side: bool = false,
-    black_king_side: bool = false,
-    white_queen_side: bool = false,
-    black_queen_side: bool = false,
 };
 
 pub const Board = struct {
@@ -131,7 +125,9 @@ pub const Board = struct {
             .captured_piece = if (captur) |p| p.piece else null,
             .captured_color = if (captur) |p| p.color else null,
             .is_castling = is_castling,
+            .previous_castling = self.castling,
         };
+        self.updateCastlingRights(moving, move.from, captur, move.to);
 
         self.removePiece(moving.color, moving.piece, move.from);
 
@@ -168,6 +164,38 @@ pub const Board = struct {
             if (undo.captured_color) |captured_color| {
                 self.setPiece(captured_color, piece, move.to);
             }
+        }
+    }
+
+    fn updateCastlingRights(self: *Board, moving: PieceInfo, from: u6, captured: ?PieceInfo, to: u6) void {
+        if (moving.piece == .king) {
+            if (moving.color == .white) {
+                self.castling.white_king_side = false;
+                self.castling.white_queen_side = false;
+            } else {
+                self.castling.black_king_side = false;
+                self.castling.black_queen_side = false;
+            }
+        }
+
+        if (moving.piece == .rook) {
+            self.removeCastlingRight(moving.color, from);
+        }
+
+        if (captured) |piece| {
+            if (piece.piece == .rook) {
+                self.removeCastlingRight(piece.color, to);
+            }
+        }
+    }
+
+    fn removeCastlingRight(self: *Board, color: Color, square: u6) void {
+        if (color == .white) {
+            if (square == 7) self.castling.white_king_side = false;
+            if (square == 0) self.castling.white_queen_side = false;
+        } else {
+            if (square == 63) self.castling.black_king_side = false;
+            if (square == 56) self.castling.black_queen_side = false;
         }
     }
 };
