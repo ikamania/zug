@@ -6,4 +6,5 @@ pub const Undo = struct {
     moving_color: Color,
     captured_piece: ?Piece,
     captured_color: ?Color,
+    is_castling: bool,
 };
