@@ -156,15 +156,29 @@ pub const Board = struct {
     }
 
     pub fn undoMove(self: *Board, move: Move, undo: Undo) void {
-        self.removePiece(undo.moving_color, undo.moving_piece, move.to);
+        const placed_piece = move.promotion orelse undo.moving_piece;
+
+        self.removePiece(undo.moving_color, placed_piece, move.to);
         self.setPiece(undo.moving_color, undo.moving_piece, move.from);
-        self.changeSideToMove();
+
+        if (undo.is_castling) {
+            const king_side = move.to > move.from;
+
+            const rook_from: u6 = if (king_side) move.from + 3 else move.from - 4;
+            const rook_to: u6 = if (king_side) move.from + 1 else move.from - 1;
+
+            self.removePiece(undo.moving_color, .rook, rook_to);
+            self.setPiece(undo.moving_color, .rook, rook_from);
+        }
 
         if (undo.captured_piece) |piece| {
-            if (undo.captured_color) |captured_color| {
-                self.setPiece(captured_color, piece, move.to);
+            if (undo.captured_color) |color| {
+                self.setPiece(color, piece, move.to);
             }
         }
+
+        self.castling = undo.previous_castling;
+        self.changeSideToMove();
     }
 
     fn updateCastlingRights(self: *Board, moving: PieceInfo, from: u6, captured: ?PieceInfo, to: u6) void {
