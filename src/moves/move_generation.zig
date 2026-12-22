@@ -164,7 +164,7 @@ fn castlingMoves(board: *const Board, color: Color, moves: *MoveList) void {
 
     if ((board.pieces[@backingInt(color)][@backingInt(Piece.king)] & (ONE << king_start)) == 0) return;
 
-    const attacks = board.attackedSquare(enemy);
+    const attacks = board.attackedSquares(enemy);
     if (isSquareAttacked(attacks, king_start)) return;
 
     const occup = board.occupancy();
