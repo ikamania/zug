@@ -165,7 +165,7 @@ pub fn knightAttacks(square: u6) u64 {
         if (f > 0) attacks |= ONE << (square + 15);
         if (f < 7) attacks |= ONE << (square + 17);
     }
-    if (r < 6) {
+    if (r < 7) {
         if (f > 1) attacks |= ONE << (square + 6);
         if (f < 6) attacks |= ONE << (square + 10);
     }
