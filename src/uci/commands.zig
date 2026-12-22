@@ -92,7 +92,8 @@ pub fn go(stdout: anytype, board: *Board, tokens: *std.mem.TokenIterator(u8, .sc
 
         const result = search.searchPosition(board, depth);
 
-        try stdout.print("info {any}\n", .{result});
+        try stdout.print("info depth {d} score cp {d}\n", .{ result.depth, result.score });
+        try stdout.print("bestmove {s}\n", .{result.best_move.toUci()});
     }
 }
 
