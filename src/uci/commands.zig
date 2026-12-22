@@ -40,6 +40,7 @@ pub fn setoption() void {} // configure hash size, threads, search settings, etc
 
 pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !void {
     const position_type = tokens.next() orelse return;
+    var moves_consumed = false;
 
     if (std.mem.eql(u8, position_type, "startpos")) {
         board.* = try fromFen(START_FEN);
@@ -47,13 +48,24 @@ pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !voi
         var x_fen: Fen = .{};
 
         while (tokens.next()) |token| {
-            if (std.mem.eql(u8, token, "moves")) break;
+            if (std.mem.eql(u8, token, "moves")) {
+                moves_consumed = true;
+                break;
+            }
 
             if (x_fen.count > 0) x_fen.append(' ');
             try x_fen.appendSlice(token);
         }
 
         board.* = try fromFen(x_fen.slice());
+    } else {
+        return;
+    }
+
+    if (!moves_consumed) {
+        const moves_keyword = tokens.next() orelse return;
+
+        if (!std.mem.eql(u8, moves_keyword, "moves")) return;
     }
 
     while (tokens.next()) |token| {
