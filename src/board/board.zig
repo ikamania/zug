@@ -122,11 +122,15 @@ pub const Board = struct {
         const moving = self.getPieceAt(move.from).?;
         const captur = self.getPieceAt(move.to);
 
+        const is_castling = moving.piece == .king and
+            @abs(@as(i16, move.to) - @as(i16, move.from)) == 2;
+
         const undo = Undo{
             .moving_piece = moving.piece,
             .moving_color = moving.color,
             .captured_piece = if (captur) |p| p.piece else null,
             .captured_color = if (captur) |p| p.color else null,
+            .is_castling = is_castling,
         };
 
         self.removePiece(moving.color, moving.piece, move.from);
@@ -138,6 +142,16 @@ pub const Board = struct {
             promotion
         else
             moving.piece;
+
+        if (is_castling) {
+            const king_side = move.to > move.from;
+
+            const rook_f: u6 = if (king_side) move.from + 3 else move.from - 4;
+            const rook_t: u6 = if (king_side) move.from + 1 else move.from - 1;
+
+            self.removePiece(moving.color, .rook, rook_f);
+            self.setPiece(moving.color, .rook, rook_t);
+        }
 
         self.setPiece(moving.color, piece, move.to);
         self.changeSideToMove();
