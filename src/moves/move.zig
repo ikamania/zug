@@ -4,6 +4,18 @@ pub const Move = struct {
     from: u6,
     to: u6,
     promotion: ?Piece = null,
+
+    pub fn toUci(self: Move) [4]u8 {
+        const a: u8 = 'a';
+        const b: u8 = '1';
+
+        return .{
+            a + self.from % 8,
+            b + self.from / 8,
+            a + self.to % 8,
+            b + self.to / 8,
+        };
+    }
 };
 
 pub fn squareToInt(square: []const u8) !u6 {
