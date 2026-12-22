@@ -41,6 +41,10 @@ fn getAllOccupancy(board: *const Board) u64 {
     return getOccupancy(board, .white) | getOccupancy(board, .black);
 }
 
+fn isSquareAttacked(attacks: u64, square: u6) bool {
+    return (attacks & (ONE << square)) != 0;
+}
+
 pub fn generateMoves(board: *Board, color: Color) MoveList {
     var moves = MoveList{};
 
@@ -159,7 +163,9 @@ fn castlingMoves(board: *const Board, color: Color, moves: *MoveList) void {
     const enemy = if (is_white) Color.black else Color.white;
 
     if ((board.pieces[@backingInt(color)][@backingInt(Piece.king)] & (ONE << king_start)) == 0) return;
-    if (board.isSquareAttacked(king_start, enemy)) return;
+
+    const attacks = board.attackedSquare(enemy);
+    if (isSquareAttacked(attacks, king_start)) return;
 
     const occup = board.occupancy();
 
@@ -173,8 +179,8 @@ fn castlingMoves(board: *const Board, color: Color, moves: *MoveList) void {
 
     if (king_side_right and (rooks & (ONE << rook_ks)) != 0 and
         (occup & king_side_empty) == 0 and
-        !board.isSquareAttacked(king_start + 1, enemy) and
-        !board.isSquareAttacked(king_start + 2, enemy))
+        !isSquareAttacked(attacks, king_start + 1) and
+        !isSquareAttacked(attacks, king_start + 2))
     {
         moves.append(.{
             .from = king_start,
@@ -195,8 +201,8 @@ fn castlingMoves(board: *const Board, color: Color, moves: *MoveList) void {
 
     if (queen_side_right and (rooks & (ONE << rook_qs)) != 0 and
         (occup & queen_side_empty) == 0 and
-        !board.isSquareAttacked(king_start - 1, enemy) and
-        !board.isSquareAttacked(king_start - 2, enemy))
+        !isSquareAttacked(attacks, king_start - 1) and
+        !isSquareAttacked(attacks, king_start - 2))
     {
         moves.append(.{
             .from = king_start,
