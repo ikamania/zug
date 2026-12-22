@@ -22,6 +22,8 @@ const ROOK_DIRECTIONS = [_][2]i8{ .{ 0, 1 }, .{ 0, -1 }, .{ 1, 0 }, .{ -1, 0 } }
 const BISHOP_DIRECTIONS = [_][2]i8{ .{ 1, 1 }, .{ 1, -1 }, .{ -1, 1 }, .{ -1, -1 } };
 const QUEEN_DIRECTIONS = ROOK_DIRECTIONS ++ BISHOP_DIRECTIONS;
 
+const ONE: u64 = 1;
+
 fn opposite(color: Color) Color {
     return if (color == .white) .black else .white;
 }
@@ -39,6 +41,10 @@ fn getAllOccupancy(board: *const Board) u64 {
     return getOccupancy(board, .white) | getOccupancy(board, .black);
 }
 
+fn isSquareAttacked(attacks: u64, square: u6) bool {
+    return (attacks & (ONE << square)) != 0;
+}
+
 pub fn generateMoves(board: *Board, color: Color) MoveList {
     var moves = MoveList{};
 
@@ -48,6 +54,7 @@ pub fn generateMoves(board: *Board, color: Color) MoveList {
     rookMoves(board, color, &moves);
     bishopMoves(board, color, &moves);
     queenMoves(board, color, &moves);
+    castlingMoves(board, color, &moves);
 
     return legal_moves.filterLegalMoves(board, color, &moves);
 }
@@ -146,6 +153,64 @@ fn kingMoves(board: *const Board, color: Color, moves: *MoveList) void {
     }
 }
 
+fn castlingMoves(board: *const Board, color: Color, moves: *MoveList) void {
+    const is_white = color == .white;
+
+    const king_start: u6 = if (is_white) 4 else 60;
+    const rook_ks: u6 = if (is_white) 7 else 63;
+    const rook_qs: u6 = if (is_white) 0 else 56;
+
+    const enemy = if (is_white) Color.black else Color.white;
+
+    if ((board.pieces[@backingInt(color)][@backingInt(Piece.king)] & (ONE << king_start)) == 0) return;
+
+    const attacks = board.attackedSquares(enemy);
+    if (isSquareAttacked(attacks, king_start)) return;
+
+    const occup = board.occupancy();
+
+    const king_side_empty: u64 = ONE << (king_start + 1) | ONE << (king_start + 2);
+    const king_side_right = if (is_white)
+        board.castling.white_king_side
+    else
+        board.castling.black_king_side;
+
+    const rooks = board.pieces[@backingInt(color)][@backingInt(Piece.rook)];
+
+    if (king_side_right and (rooks & (ONE << rook_ks)) != 0 and
+        (occup & king_side_empty) == 0 and
+        !isSquareAttacked(attacks, king_start + 1) and
+        !isSquareAttacked(attacks, king_start + 2))
+    {
+        moves.append(.{
+            .from = king_start,
+            .to = king_start + 2,
+        });
+    }
+
+    // queen side
+    const queen_side_empty: u64 =
+        ONE << (king_start - 1) |
+        ONE << (king_start - 2) |
+        ONE << (king_start - 3);
+
+    const queen_side_right = if (is_white)
+        board.castling.white_queen_side
+    else
+        board.castling.black_queen_side;
+
+    if (queen_side_right and (rooks & (ONE << rook_qs)) != 0 and
+        (occup & queen_side_empty) == 0 and
+        !isSquareAttacked(attacks, king_start - 1) and
+        !isSquareAttacked(attacks, king_start - 2))
+    {
+        moves.append(.{
+            .from = king_start,
+            .to = king_start - 2,
+        });
+    }
+}
+
 fn knightMoves(board: *const Board, color: Color, moves: *MoveList) void {
     var k_bb = board.pieces[@backingInt(color)][@backingInt(Piece.knight)];
 
@@ -155,7 +220,7 @@ fn knightMoves(board: *const Board, color: Color, moves: *MoveList) void {
         const from: u6 = @intCast(@ctz(k_bb));
         k_bb &= k_bb - 1;
 
-        const k = @as(u64, 1) << from;
+        const k = ONE << from;
 
         var all =
             ((k & ~FILE_H) << 17) |
@@ -203,7 +268,7 @@ fn slidingMoves(board: *const Board, piece: Piece, color: Color, moves: *MoveLis
                 f += dir[1];
             }) {
                 const to: u6 = @intCast(r * 8 + f);
-                const target = @as(u64, 1) << to;
+                const target = ONE << to;
 
                 if ((target & frien) != 0) break;
 
