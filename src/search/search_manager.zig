@@ -19,7 +19,7 @@ pub const SearchManager = struct {
         self.join();
 
         self.stop_requested.store(false, .monotonic);
-        self.active_workers = thread_count;
+        self.active_workers = 0;
 
         for (0..thread_count) |i| {
             self.workers[i] = SearchWorker.init(&self.stop_requested);
