@@ -14,9 +14,9 @@ pub const SearchWorker = struct {
     board: Board,
     main_moves: []const Move,
 
+    best_move: ?Move = null,
+    score: i32 = -search.INF,
     depth: u8,
-
-    result: ?search.SearchResult = null,
 
     pub fn init(
         stop_requested: *const std.atomic.Value(bool),
@@ -46,10 +46,22 @@ pub const SearchWorker = struct {
     }
 
     pub fn run(self: *SearchWorker) void {
-        if (self.stop_requested.load(.monotonic)) return;
+        while (!self.stop_requested.load(.monotonic)) {
+            const index = self.next_move.fetchAdd(1, .monotonic);
+            if (index >= self.main_moves.len)
+                break;
 
-        // const index = self.next_move.fetchAdd(1, .monotonic);
-        // const move = self.main_moves[index];
-        // std.debug.print("index: {any}\n", .{move});
+            const move = self.main_moves[index];
+            const undo = self.board.makeMove(move);
+
+            const score = -search.search(&self.board, self.depth - 1, self.stop_requested);
+
+            self.board.undoMove(move, undo);
+
+            if (self.score < score) {
+                self.best_move = move;
+                self.score = score;
+            }
+        }
     }
 };
