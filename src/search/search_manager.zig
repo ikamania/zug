@@ -3,6 +3,7 @@ const std = @import("std");
 const Board = @import("../board/board.zig").Board;
 const MoveList = @import("../moves/move_list.zig").MoveList;
 const SearchWorker = @import("search_worker.zig").SearchWorker;
+const SearchResult = @import("../search/search.zig").SearchResult;
 
 const generateMoves = @import("../moves/move_generation.zig").generateMoves;
 
@@ -31,9 +32,9 @@ pub const SearchManager = struct {
         self.moves.clear();
         self.moves = generateMoves(board, board.side_to_move);
 
-        const moves = self.moves.items();
-        if (moves.len == 0)
+        if (self.moves.count == 0)
             return;
+        const moves = self.moves.items();
 
         for (0..thread_count) |i| {
             self.workers[i] = SearchWorker.init(
