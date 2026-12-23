@@ -8,7 +8,7 @@ const fen = @import("../board/fen.zig");
 const Fen = fen.Fen;
 const fromFen = fen.fromFen;
 
-const search = @import("../search/search.zig");
+const SearchManager = @import("../search/search_manager.zig").SearchManager;
 
 const squareToInt = @import("../moves/move.zig").squareToInt;
 
@@ -93,21 +93,17 @@ pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !voi
     }
 }
 
-pub fn go(stdout: anytype, board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !void {
+pub fn go(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar), search_manager: *SearchManager) !void {
     const go_type = tokens.next() orelse return;
+    var depth: u8 = 5;
 
     if (std.mem.eql(u8, go_type, "depth")) {
         const depth_str = tokens.next() orelse return;
 
-        const depth = try std.fmt.parseInt(u8, depth_str, 10);
-
-        if (depth == 0) return;
-
-        const result = search.searchPosition(board, depth);
-
-        try stdout.print("info depth {d} score cp {d}\n", .{ result.depth, result.score });
-        try stdout.print("bestmove {s}\n", .{result.best_move.toUci()});
+        depth = try std.fmt.parseInt(u8, depth_str, 10);
     }
+
+    try search_manager.start(board, depth, 1);
 }
 
 pub fn stop() void {}

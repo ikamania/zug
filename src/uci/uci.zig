@@ -4,10 +4,11 @@ const Command = @import("commands.zig").Command;
 const commands = @import("commands.zig");
 
 const Board = @import("../board/board.zig").Board;
-const print = @import("../utils/printer.zig");
+const SearchManager = @import("../search/search_manager.zig").SearchManager;
 
 pub fn run(io: std.Io) !void {
     var board = Board.empty();
+    var search_manager = SearchManager{};
 
     var stdout_writer = std.Io.File.stdout().writer(io, &.{});
     const stdout = &stdout_writer.interface;
@@ -27,17 +28,36 @@ pub fn run(io: std.Io) !void {
         const command = std.meta.stringToEnum(Command, tokens.next() orelse continue) orelse continue;
 
         switch (command) {
-            .quit => break,
+            .quit => {
+                search_manager.stop();
+                search_manager.join();
+                break;
+            },
             .uci => try commands.uci(stdout),
             .isready => try stdout.print("readyok\n", .{}),
-            .ucinewgame => commands.ucinewgame(&board),
+            .ucinewgame => {
+                search_manager.stop();
+                search_manager.join();
+
+                commands.ucinewgame(&board);
+            },
             .setoption => commands.setoption(),
-            .position => try commands.position(&board, &tokens),
-            .go => try commands.go(stdout, &board, &tokens),
-            .stop => commands.stop(),
+            .position => {
+                search_manager.stop();
+                search_manager.join();
+
+                try commands.position(&board, &tokens);
+            },
+            .go => try commands.go(
+                &board,
+                &tokens,
+                &search_manager,
+            ),
+            .stop => {
+                search_manager.stop();
+                search_manager.join();
+            },
             .ponderhit => commands.ponderhit(),
         }
-
-        // print.printBoard(&board, 0);
     }
 }
