@@ -1,21 +1,20 @@
 const std = @import("std");
 
 const Command = @import("commands.zig").Command;
-const commands = @import("commands.zig");
+const Commands = @import("commands.zig").Commands;
 
 const Board = @import("../board/board.zig").Board;
 const SearchManager = @import("../search/search_manager.zig").SearchManager;
 
 pub fn run(io: std.Io) !void {
-    var board = Board.empty();
-    var search_manager = SearchManager{};
-
     var stdout_writer = std.Io.File.stdout().writer(io, &.{});
     const stdout = &stdout_writer.interface;
 
     var read_buf: [256]u8 = undefined;
     var stdin_reader = std.Io.File.stdin().reader(io, &read_buf);
     const stdin = &stdin_reader.interface;
+
+    var commands = Commands.init(stdout);
 
     while (true) {
         const raw_line = try stdin.takeDelimiter('\n') orelse break;
@@ -29,35 +28,34 @@ pub fn run(io: std.Io) !void {
 
         switch (command) {
             .quit => {
-                search_manager.stop();
-                search_manager.join();
+                commands.quit();
                 break;
             },
-            .uci => try commands.uci(stdout),
-            .isready => try stdout.print("readyok\n", .{}),
+            .uci => {
+                try commands.uci();
+            },
+            .isready => {
+                // check if position is loaded
+                try stdout.print("readyok\n", .{});
+            },
             .ucinewgame => {
-                search_manager.stop();
-                search_manager.join();
-
-                commands.ucinewgame(&board);
+                commands.ucinewgame();
             },
-            .setoption => commands.setoption(),
+            .setoption => {
+                commands.setoption();
+            },
             .position => {
-                search_manager.stop();
-                search_manager.join();
-
-                try commands.position(&board, &tokens);
+                try commands.position(&tokens);
             },
-            .go => try commands.go(
-                &board,
-                &tokens,
-                &search_manager,
-            ),
+            .go => {
+                try commands.go(&tokens);
+            },
             .stop => {
-                search_manager.stop();
-                search_manager.join();
+                commands.stop();
             },
-            .ponderhit => commands.ponderhit(),
+            .ponderhit => {
+                commands.ponderhit();
+            },
         }
     }
 }
