@@ -10,7 +10,7 @@ pub const INF: i32 = 1000000;
 
 pub const SearchResult = struct {
     best_move: Move,
-    score: i32,
+    score: i32 = -INF,
     depth: u8,
 };
 

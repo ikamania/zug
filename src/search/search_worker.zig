@@ -8,34 +8,41 @@ const search = @import("search.zig");
 
 pub const SearchWorker = struct {
     thread: ?std.Thread = null,
-    stop_requested: *const std.atomic.Value(bool),
-    next_move: *std.atomic.Value(usize),
 
-    board: Board,
-    main_moves: []const Move,
+    quit_requested: *const std.atomic.Value(bool),
+    board: *Board,
+
+    paused: bool = false,
 
     best_move: ?Move = null,
     score: i32 = -search.INF,
     depth: u8,
 
     pub fn init(
-        stop_requested: *const std.atomic.Value(bool),
-        next_move: *std.atomic.Value(usize),
-        board: *const Board,
-        main_moves: []const Move,
+        quit_requested: *const std.atomic.Value(bool),
+        board: *Board,
         depth: u8,
     ) SearchWorker {
         return .{
-            .stop_requested = stop_requested,
-            .next_move = next_move,
-            .board = board.*,
-            .main_moves = main_moves,
+            .quit_requested = quit_requested,
+            .board = board,
             .depth = depth,
         };
     }
 
     pub fn start(self: *SearchWorker) !void {
-        self.thread = try std.Thread.spawn(.{}, run, .{self});
+        if (self.thread) |_|
+            self.unpause()
+        else
+            self.thread = try std.Thread.spawn(.{}, run, .{self});
+    }
+
+    pub fn pause(self: *SearchWorker) void {
+        self.paused = true;
+    }
+
+    pub fn unpause(self: *SearchWorker) void {
+        self.paused = false;
     }
 
     pub fn join(self: *SearchWorker) void {
@@ -46,22 +53,28 @@ pub const SearchWorker = struct {
     }
 
     pub fn run(self: *SearchWorker) void {
-        while (!self.stop_requested.load(.monotonic)) {
-            const index = self.next_move.fetchAdd(1, .monotonic);
-            if (index >= self.main_moves.len)
-                break;
+        while (!self.quit_requested.load(.monotonic)) {
+            if (self.paused) continue;
 
-            const move = self.main_moves[index];
-            const undo = self.board.makeMove(move);
-
-            const score = -search.search(&self.board, self.depth - 1, self.stop_requested);
-
-            self.board.undoMove(move, undo);
-
-            if (self.score < score) {
-                self.best_move = move;
-                self.score = score;
-            }
+            // std.debug.print("running! {any}\n", .{self.thread});
+            // const index = self.next_move.fetchAdd(1, .monotonic);
+            // if (index >= self.main_moves.len)
+            //     break;
+            //
+            // const move = self.main_moves[index];
+            // const undo = self.board.makeMove(move);
+            //
+            // const score = -search.search(&self.board, self.depth - 1, self.stop_requested);
+            //
+            // self.board.undoMove(move, undo);
+            //
+            // if (self.score < score) {
+            //     self.best_move = move;
+            //     self.score = score;
+            // }
+            // std.debug.print("paused! {any}\n", .{self.thread});
         }
+
+        // std.debug.print("{any} {d}\n", .{ self.best_move, self.score });
     }
 };
