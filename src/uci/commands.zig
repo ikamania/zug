@@ -26,86 +26,108 @@ pub const Command = enum {
     ponderhit,
 };
 
-pub fn uci(stdout: anytype) !void {
-    try stdout.print("id name Zug\n", .{});
-    try stdout.print("id author Irakli Mania\n", .{});
-    try stdout.print("uciok\n", .{});
-}
+pub const Commands = struct {
+    stdout: *std.Io.Writer,
+    search_manager: SearchManager,
 
-pub fn ucinewgame(board: *Board) void {
-    board.reset();
-}
+    board: Board = undefined,
 
-pub fn setoption() void {} // configure hash size, threads, search settings, etc
+    pub fn init(stdout: *std.Io.Writer) Commands {
+        return .{
+            .stdout = stdout,
+            .search_manager = SearchManager{},
+        };
+    }
 
-pub fn position(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar)) !void {
-    const position_type = tokens.next() orelse return;
-    var moves_consumed = false;
+    pub fn uci(self: *Commands) !void {
+        try self.stdout.print("id name Zug\n", .{});
+        try self.stdout.print("id author Irakli Mania\n", .{});
+        try self.stdout.print("uciok\n", .{});
+    }
 
-    if (std.mem.eql(u8, position_type, "startpos")) {
-        board.* = try fromFen(START_FEN);
-    } else if (std.mem.eql(u8, position_type, "fen")) {
-        var x_fen: Fen = .{};
+    pub fn ucinewgame(_: *Commands) void {
+        // load new board in search
+        // see if search is running
+    }
 
-        while (tokens.next()) |token| {
-            if (std.mem.eql(u8, token, "moves")) {
-                moves_consumed = true;
-                break;
+    pub fn setoption(_: *Commands) void {} // configure hash size, threads, search settings, etc
+
+    pub fn position(self: *Commands, tokens: *std.mem.TokenIterator(u8, .scalar)) !void {
+        const position_type = tokens.next() orelse return;
+        var moves_consumed = false;
+
+        if (std.mem.eql(u8, position_type, "startpos")) {
+            self.board = try fromFen(START_FEN);
+        } else if (std.mem.eql(u8, position_type, "fen")) {
+            var x_fen: Fen = .{};
+
+            while (tokens.next()) |token| {
+                if (std.mem.eql(u8, token, "moves")) {
+                    moves_consumed = true;
+                    break;
+                }
+
+                if (x_fen.count > 0) x_fen.append(' ');
+                try x_fen.appendSlice(token);
             }
 
-            if (x_fen.count > 0) x_fen.append(' ');
-            try x_fen.appendSlice(token);
+            self.board = try fromFen(x_fen.slice());
+        } else {
+            return;
         }
 
-        board.* = try fromFen(x_fen.slice());
-    } else {
-        return;
+        if (!moves_consumed) {
+            const moves_keyword = tokens.next() orelse return;
+
+            if (!std.mem.eql(u8, moves_keyword, "moves")) return;
+        }
+
+        while (tokens.next()) |token| {
+            if (token.len < 4) return;
+
+            const from = try squareToInt(token[0..2]);
+            const to = try squareToInt(token[2..4]);
+
+            const promotion: ?Piece = if (token.len == 5)
+                switch (token[4]) {
+                    'q' => .queen,
+                    'r' => .rook,
+                    'b' => .bishop,
+                    'n' => .knight,
+                    else => return,
+                }
+            else
+                null;
+
+            _ = self.board.makeMove(.{
+                .from = from,
+                .to = to,
+                .promotion = promotion,
+            });
+        }
     }
 
-    if (!moves_consumed) {
-        const moves_keyword = tokens.next() orelse return;
+    pub fn go(self: *Commands, tokens: *std.mem.TokenIterator(u8, .scalar)) !void {
+        const go_type = tokens.next() orelse return;
+        const thread_count = 5;
+        var depth: u8 = 5;
 
-        if (!std.mem.eql(u8, moves_keyword, "moves")) return;
+        if (std.mem.eql(u8, go_type, "depth")) {
+            const depth_str = tokens.next() orelse return;
+
+            depth = try std.fmt.parseInt(u8, depth_str, 10);
+        }
+
+        try self.search_manager.start(self.board, depth, thread_count);
     }
 
-    while (tokens.next()) |token| {
-        if (token.len < 4) return;
-
-        const from = try squareToInt(token[0..2]);
-        const to = try squareToInt(token[2..4]);
-
-        const promotion: ?Piece = if (token.len == 5)
-            switch (token[4]) {
-                'q' => .queen,
-                'r' => .rook,
-                'b' => .bishop,
-                'n' => .knight,
-                else => return,
-            }
-        else
-            null;
-
-        _ = board.makeMove(.{
-            .from = from,
-            .to = to,
-            .promotion = promotion,
-        });
-    }
-}
-
-pub fn go(board: *Board, tokens: *std.mem.TokenIterator(u8, .scalar), search_manager: *SearchManager) !void {
-    const go_type = tokens.next() orelse return;
-    var depth: u8 = 5;
-
-    if (std.mem.eql(u8, go_type, "depth")) {
-        const depth_str = tokens.next() orelse return;
-
-        depth = try std.fmt.parseInt(u8, depth_str, 10);
+    pub fn stop(self: *Commands) void {
+        self.search_manager.stop();
     }
 
-    try search_manager.start(board, depth, 1);
-}
+    pub fn quit(self: *Commands) void {
+        self.search_manager.quit();
+    }
 
-pub fn stop() void {}
-
-pub fn ponderhit() void {} // handle pondering (thinking during the opponent's turn)
+    pub fn ponderhit(_: *Commands) void {} // handle pondering (thinking during the opponent's turn)
+};
